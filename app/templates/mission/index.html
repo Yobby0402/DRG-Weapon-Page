@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}按任务/标签查看 - 深岩银河{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('main.index') }}">← 返回首页</a></p>
+<h1>按任务或标签查看</h1>
+<p>选择任务类型或标签后，将展示<strong>各职业</strong>的多种加点推荐，方便按任务选配。</p>
+<h2>任务类型</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+    {% for m in mission_types %}
+    <a href="{{ url_for('mission.by_mission', slug=m.slug) }}" class="card card-link" style="padding: 0.5rem 1rem;">{{ m.name_cn }}</a>
+    {% endfor %}
+    {% if not mission_types %}<span style="color: var(--text-muted);">暂无任务类型数据</span>{% endif %}
+</div>
+<h2>标签</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+    {% for t in tags %}
+    <a href="{{ url_for('mission.by_tag', slug=t.slug) }}" class="card card-link" style="padding: 0.5rem 1rem;">{{ t.name_cn }}</a>
+    {% endfor %}
+    {% if not tags %}<span style="color: var(--text-muted);">暂无标签数据</span>{% endif %}
+</div>
+{% endblock %}

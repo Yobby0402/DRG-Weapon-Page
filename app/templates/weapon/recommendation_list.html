@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}{{ weapon.name_cn }} - 加点推荐{% endblock %}
+{% block extra_css %}
+<style>
+    .rec-page {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 1.5rem 1rem;
+    }
+
+    .rec-page-title {
+        color: var(--accent);
+        margin: 0 0 0.25rem;
+    }
+
+    .rec-page-sub {
+        color: var(--text-muted);
+        margin: 0 0 1.5rem;
+        font-size: 0.95rem;
+    }
+
+    .rec-card {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        background: rgba(40, 42, 48, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 0.75rem;
+        text-decoration: none;
+        color: inherit;
+        transition: background 0.2s, border-color 0.2s;
+    }
+
+    .rec-card:hover {
+        background: rgba(201, 162, 39, 0.12);
+        border-color: var(--accent);
+    }
+
+    .rec-code {
+        font-family: "Consolas", "Courier New", monospace;
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: var(--accent);
+        flex-shrink: 0;
+        letter-spacing: 0.1em;
+        min-width: 5.5ch;
+        text-align: center;
+    }
+
+    .rec-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .rec-title {
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: var(--text);
+        margin-bottom: 0.3rem;
+    }
+
+    .rec-short-desc {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+
+    .rec-oc-name {
+        flex-shrink: 0;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        text-align: right;
+        max-width: 140px;
+    }
+
+    .rec-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-top: 0.4rem;
+    }
+
+    .rec-tag {
+        display: inline-block;
+        background: rgba(201, 162, 39, 0.25);
+        padding: 0.15rem 0.45rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        color: var(--accent);
+    }
+
+    .rec-back {
+        display: inline-block;
+        margin-bottom: 1rem;
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.95rem;
+    }
+
+    .rec-back:hover {
+        text-decoration: underline;
+    }
+
+    .rec-empty {
+        color: var(--text-muted);
+        padding: 2rem 0;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="rec-page">
+    <a class="rec-back" href="{{ url_for('weapon.weapon_detail', weapon_id=weapon.id) }}">&larr; 返回武器详情</a>
+    <h1 class="rec-page-title">{{ weapon.name_cn }}</h1>
+    <p class="rec-page-sub">共 {{ recommendations|length }} 套加点推荐</p>
+
+    {% if recommendations %}
+        {% for rec in recommendations %}
+        <a class="rec-card" href="{{ url_for('weapon.recommendation_article', weapon_id=weapon.id, rec_id=rec.id) }}">
+            <span class="rec-code">{{ rec._build_code }}</span>
+            <div class="rec-info">
+                <div class="rec-title">{{ rec.title or '未命名推荐' }}</div>
+                {% if rec.short_description %}
+                <div class="rec-short-desc">{{ rec.short_description }}</div>
+                {% endif %}
+                {% if rec.tags %}
+                <div class="rec-tags">
+                    {% for tag in rec.tags %}
+                    <span class="rec-tag">{{ tag.name_cn }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% if rec._overclock %}
+            <div class="rec-oc-name">{{ rec._overclock.name_cn }}</div>
+            {% endif %}
+        </a>
+        {% endfor %}
+    {% else %}
+        <div class="rec-empty">暂无加点推荐</div>
+    {% endif %}
+</div>
+{% endblock %}

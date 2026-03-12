@@ -1,0 +1,44 @@
+{% extends "admin/base.html" %}
+{% block title %}任务类型与标签 - 管理{% endblock %}
+{% block content %}
+<h1>任务类型与标签管理</h1>
+<p class="muted">任务类型和标签已分开管理，可独立新增、删除。</p>
+
+<div class="card">
+    <h2>任务类型</h2>
+    <form method="post" action="{{ url_for('admin.mission_new') }}" style="display:flex; gap:0.5rem; flex-wrap:wrap; max-width:520px; margin-bottom:0.8rem;">
+        <input type="text" name="name_cn" placeholder="新任务类型名称" required style="flex:1; min-width:220px;">
+        <button type="submit" class="btn">新增</button>
+    </form>
+    <ul style="list-style:none; padding:0; margin:0;">
+        {% for m in missions %}
+        <li style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.45rem 0; border-bottom:1px solid #333;">
+            <span>{{ m.name_cn }} <span class="muted">({{ m.slug }})</span></span>
+            <form method="post" action="{{ url_for('admin.mission_delete', mission_id=m.id) }}" onsubmit="return confirm('确认删除任务类型“{{ m.name_cn }}”？相关推荐中的任务关联会一并清理。');">
+                <button type="submit" class="btn btn-sm">删除</button>
+            </form>
+        </li>
+        {% endfor %}
+        {% if not missions %}<li class="muted">暂无任务类型</li>{% endif %}
+    </ul>
+</div>
+
+<div class="card">
+    <h2>标签</h2>
+    <form method="post" action="{{ url_for('admin.tag_new') }}" style="display:flex; gap:0.5rem; flex-wrap:wrap; max-width:520px; margin-bottom:0.8rem;">
+        <input type="text" name="name_cn" placeholder="新标签名称" required style="flex:1; min-width:220px;">
+        <button type="submit" class="btn">新增</button>
+    </form>
+    <ul style="list-style:none; padding:0; margin:0;">
+        {% for t in tags %}
+        <li style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.45rem 0; border-bottom:1px solid #333;">
+            <span>{{ t.name_cn }} <span class="muted">({{ t.slug }})</span></span>
+            <form method="post" action="{{ url_for('admin.tag_delete', tag_id=t.id) }}" onsubmit="return confirm('确认删除标签“{{ t.name_cn }}”？相关推荐中的标签关联会一并清理。');">
+                <button type="submit" class="btn btn-sm">删除</button>
+            </form>
+        </li>
+        {% endfor %}
+        {% if not tags %}<li class="muted">暂无标签</li>{% endif %}
+    </ul>
+</div>
+{% endblock %}

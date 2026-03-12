@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}管理 - 深岩银河 武器库{% endblock %}</title>
+    <style>
+        :root { --bg: #1a1d23; --card: #252930; --accent: #c9a227; --text: #e8e6e3; --muted: #9a9a9a; }
+        * { box-sizing: border-box; }
+        body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: var(--bg); color: var(--text); margin: 0; min-height: 100vh; }
+        .wrap { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+        header { background: var(--card); padding: 0.75rem 1rem; border-bottom: 2px solid var(--accent); }
+        header a { color: var(--accent); text-decoration: none; margin-right: 1rem; }
+        header a:hover { text-decoration: underline; }
+        .flash { padding: 0.5rem 1rem; margin: 0.5rem 0; border-radius: 4px; }
+        .flash.success { background: rgba(0,128,0,0.2); color: #8f8; }
+        .flash.error { background: rgba(200,0,0,0.2); color: #f88; }
+        h1, h2 { color: var(--accent); }
+        .card { background: var(--card); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+        input[type=text], input[type=number], select, textarea { background: #333; color: var(--text); border: 1px solid #555; padding: 0.4rem; border-radius: 4px; width: 100%; max-width: 400px; }
+        textarea { min-height: 80px; }
+        label { display: block; margin: 0.5rem 0 0.2rem 0; color: var(--muted); }
+        button, .btn { background: var(--accent); color: #111; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; }
+        button:hover, .btn:hover { opacity: 0.9; }
+        .asset-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 0.5rem; max-height: 200px; overflow-y: auto; }
+        .asset-picker img { width: 48px; height: 48px; object-fit: contain; cursor: pointer; border: 2px solid transparent; border-radius: 4px; }
+        .asset-picker img.selected { border-color: var(--accent); }
+        .asset-picker-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+        .asset-picker-row input { flex: 1; min-width: 120px; max-width: 280px; }
+        .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.9rem; }
+        .asset-preview .asset-thumb { width: 40px; height: 40px; object-fit: cover; vertical-align: middle; margin-right: 0.25rem; border-radius: 6px; background: #fff; padding: 0; }
+        .asset-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .asset-modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.6); }
+        .asset-modal-content { position: relative; background: var(--card); border-radius: 8px; max-width: 90vw; max-height: 85vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+        .asset-modal-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; border-bottom: 1px solid #444; }
+        .asset-modal-close { background: none; color: var(--text); border: none; font-size: 1.5rem; cursor: pointer; line-height: 1; padding: 0 0.25rem; }
+        .asset-modal-close:hover { color: var(--accent); }
+        .asset-modal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 0.35rem; padding: 0.75rem 1rem; overflow-y: auto; max-height: 55vh; }
+        .asset-modal-item { cursor: pointer; padding: 4px; border-radius: 6px; text-align: center; border: 2px solid transparent; }
+        .asset-modal-item:hover { background: rgba(201,162,39,0.2); }
+        .asset-modal-item.asset-modal-item-selected { border-color: #fff; background: rgba(255,255,255,0.1); }
+        .asset-modal-item img { width: 56px; height: 56px; object-fit: cover; display: block; margin: 0 auto; border-radius: 6px; background: #fff; padding: 0; }
+        .asset-modal-search { padding: 0.5rem 1rem; border-bottom: 1px solid #333; }
+        .asset-modal-search input { max-width: 100%; }
+        .asset-modal-empty { padding: 1rem; margin: 0; }
+        .attr-list { margin: 0.5rem 0; }
+        .attr-list-item { margin: 0.25rem 0; padding: 0.25rem 0; border-bottom: 1px solid #333; }
+        .btn-inline { background: transparent; color: var(--muted); border: none; cursor: pointer; font-size: 0.85rem; padding: 0 0.25rem; }
+        .btn-inline:hover { color: var(--accent); }
+        .muted { color: var(--muted); font-size: 0.9rem; }
+        .effect-list { margin: 0.25rem 0; }
+        .modal-body { padding: 1rem; }
+        .modal-body label { margin-top: 0.5rem; }
+        #tiers-container .asset-preview .asset-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: #fff; padding: 0; }
+        {% block extra_css %}{% endblock %}
+    </style>
+</head>
+<body>
+    <header>
+        <div class="wrap">
+            <a href="{{ url_for('admin.equipment_list') }}">装备库</a>
+            <a href="{{ url_for('admin.recommendation_list') }}">加点推荐</a>
+            <a href="{{ url_for('admin.article_list') }}">文章管理</a>
+            <a href="{{ url_for('admin.taxonomy_list') }}">任务/标签</a>
+            <a href="{{ url_for('admin.entry_list') }}">词条管理</a>
+            <a href="{{ url_for('admin.asset_list') }}">素材说明</a>
+            <a href="{{ url_for('main.index') }}">返回前台</a>
+        </div>
+    </header>
+    <main class="wrap">
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

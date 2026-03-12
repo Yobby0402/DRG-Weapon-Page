@@ -1,0 +1,154 @@
+{% extends "admin/base.html" %}
+{% block title %}编辑推荐：{{ recommendation.title }} - 管理{% endblock %}
+{% block content %}
+<h1>编辑加点推荐</h1>
+<p>
+    <a href="{{ url_for('weapon.recommendation_article', weapon_id=weapon.id, rec_id=recommendation.id) }}" class="btn btn-sm">查看展示页</a>
+    <a href="{{ url_for('admin.recommendation_list') }}" class="btn btn-sm">返回列表</a>
+</p>
+<form method="post" class="card">
+    <p><strong>武器：</strong>{{ weapon.name_cn }}{% if weapon.dwarf_class %} ({{ weapon.dwarf_class.name_cn }}){% endif %}</p>
+    <label for="title">标题</label>
+    <input type="text" name="title" id="title" value="{{ recommendation.title or '' }}" required maxlength="128" style="max-width:400px;">
+    <label for="short_description">简短描述</label>
+    <input type="text" name="short_description" id="short_description" value="{{ recommendation.short_description or '' }}" maxlength="512" style="max-width:500px;">
+    <label for="order">排序（数字，越小越靠前）</label>
+    <input type="number" name="order" id="order" value="{{ recommendation.order or 0 }}" style="max-width:80px;">
+
+    <h2 style="margin-top:1.5rem; color:var(--accent);">加点配置（用于生成加点码如 11211）</h2>
+    {% for tier in [1,2,3,4,5] %}
+    <div style="margin:0.5rem 0;">
+        <label>第 {{ tier }} 项</label>
+        <select name="tier_{{ tier }}_option" style="max-width:280px;">
+            <option value="">— 不选 —</option>
+            {% for opt in tiers_by_tier.get(tier, []) %}
+            <option value="{{ opt.id }}" {% if selected.get(tier|string) == opt.id %}selected{% endif %}>
+                {{ opt.choice_index }}: {{ opt.name_cn or '无名称' }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endfor %}
+    <label for="overclock_id">超频模组</label>
+    <select name="overclock_id" id="overclock_id" style="max-width:280px;">
+        <option value="">— 无 —</option>
+        {% for oc in overclocks %}
+        <option value="{{ oc.id }}" {% if overclock_id == oc.id %}selected{% endif %}>{{ oc.name_cn or '无名称' }}</option>
+        {% endfor %}
+    </select>
+
+    <h2 style="margin-top:1.5rem; color:var(--accent);">每项加点选择原因（Markdown）</h2>
+    <p class="muted">分别说明第 1～5 项为何选择该加点，支持 Markdown。</p>
+    {% for tier in [1,2,3,4,5] %}
+    <label>第 {{ tier }} 项原因</label>
+    <textarea name="tier_reason_{{ tier }}" rows="3" style="max-width:600px;">{{ tier_reasons.get(tier|string, '') }}</textarea>
+    {% endfor %}
+
+    <h2 style="margin-top:1.5rem; color:var(--accent);">关联文章（独立保存）</h2>
+    <label for="article_id">文章</label>
+    <select name="article_id" id="article_id" style="max-width:460px;">
+        <option value="">— 不关联文章 —</option>
+        {% for article in weapon_articles %}
+        <option value="{{ article.id }}" {% if recommendation.article_id == article.id %}selected{% endif %}>
+            [{{ article.order or 0 }}] {{ article.title }}
+        </option>
+        {% endfor %}
+    </select>
+    {% if recommendation.article %}
+    <p class="muted">当前已关联：{{ recommendation.article.title }}</p>
+    {% endif %}
+    <p style="margin-top:0.5rem;">
+        <a href="{{ url_for('admin.article_new', weapon_id=weapon.id, rec_id=recommendation.id) }}" class="btn btn-sm">新建文章并关联到本推荐</a>
+        <a href="{{ url_for('admin.article_list', weapon_id=weapon.id) }}" class="btn btn-sm">管理该武器文章</a>
+    </p>
+
+    <h2 style="margin-top:1.5rem; color:var(--accent);">旧文章字段（兼容）</h2>
+    {% if recommendation.article_content %}
+    <p class="muted">检测到旧字段文章内容，可迁移为独立文章，也可直接删除旧字段内容。</p>
+    <textarea rows="6" style="max-width:700px;" readonly>{{ recommendation.article_content }}</textarea>
+    <p style="margin-top:0.5rem;">
+        <button type="submit" class="btn btn-sm" formaction="{{ url_for('admin.recommendation_legacy_article_migrate', rec_id=recommendation.id) }}" formmethod="post" formnovalidate>迁移旧文章</button>
+        <button type="submit" class="btn btn-sm" formaction="{{ url_for('admin.recommendation_legacy_article_delete', rec_id=recommendation.id) }}" formmethod="post" formnovalidate onclick="return confirm('确认删除旧文章字段内容？');">删除旧文章</button>
+    </p>
+    {% else %}
+    <p class="muted">当前无旧字段文章内容。</p>
+    {% endif %}
+
+    <h2 style="margin-top:1.5rem; color:var(--accent);">标签与适用任务</h2>
+    <p class="muted">任务类型与标签可在 <a href="{{ url_for('admin.taxonomy_list') }}" style="color:var(--accent);">任务/标签管理</a> 页面统一删除或新增。</p>
+    <label>标签（多选）</label>
+    <div id="tags-container" style="max-width:600px;">
+        {% for t in tags_all %}
+        <label style="display:inline-block; margin-right:1rem; margin-top:0.25rem;">
+            <input type="checkbox" name="tag_ids" value="{{ t.id }}" {% if t in recommendation.tags %}checked{% endif %}> {{ t.name_cn }}
+        </label>
+        {% endfor %}
+        {% if not tags_all %}<span class="muted" id="tags-empty">暂无标签</span>{% endif %}
+    </div>
+    <div style="display:flex; gap:0.4rem; margin-top:0.4rem; max-width:400px;">
+        <input type="text" id="new-tag-input" placeholder="新建标签名称" style="flex:1;">
+        <button type="button" class="btn btn-sm" id="btn-add-tag">添加</button>
+    </div>
+
+    <label style="margin-top:0.75rem;">适用任务（多选）</label>
+    <div id="missions-container" style="max-width:600px;">
+        {% for m in missions_all %}
+        <label style="display:inline-block; margin-right:1rem; margin-top:0.25rem;">
+            <input type="checkbox" name="mission_ids" value="{{ m.id }}" {% if m in recommendation.mission_types %}checked{% endif %}> {{ m.name_cn }}
+        </label>
+        {% endfor %}
+        {% if not missions_all %}<span class="muted" id="missions-empty">暂无任务类型</span>{% endif %}
+    </div>
+    <div style="display:flex; gap:0.4rem; margin-top:0.4rem; max-width:400px;">
+        <input type="text" id="new-mission-input" placeholder="新建任务类型名称" style="flex:1;">
+        <button type="button" class="btn btn-sm" id="btn-add-mission">添加</button>
+    </div>
+
+    <script>
+    document.getElementById('btn-add-tag').addEventListener('click', function() {
+        var inp = document.getElementById('new-tag-input');
+        var name = inp.value.trim();
+        if (!name) return;
+        fetch('{{ url_for("admin.api_create_tag") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name })
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.error) { alert(data.error); return; }
+            var container = document.getElementById('tags-container');
+            var empty = document.getElementById('tags-empty');
+            if (empty) empty.remove();
+            var lbl = document.createElement('label');
+            lbl.style = 'display:inline-block; margin-right:1rem; margin-top:0.25rem;';
+            lbl.innerHTML = '<input type="checkbox" name="tag_ids" value="' + data.id + '" checked> ' + data.name;
+            container.appendChild(lbl);
+            inp.value = '';
+        });
+    });
+    document.getElementById('btn-add-mission').addEventListener('click', function() {
+        var inp = document.getElementById('new-mission-input');
+        var name = inp.value.trim();
+        if (!name) return;
+        fetch('{{ url_for("admin.api_create_mission") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name })
+        }).then(function(r) { return r.json(); }).then(function(data) {
+            if (data.error) { alert(data.error); return; }
+            var container = document.getElementById('missions-container');
+            var empty = document.getElementById('missions-empty');
+            if (empty) empty.remove();
+            var lbl = document.createElement('label');
+            lbl.style = 'display:inline-block; margin-right:1rem; margin-top:0.25rem;';
+            lbl.innerHTML = '<input type="checkbox" name="mission_ids" value="' + data.id + '" checked> ' + data.name;
+            container.appendChild(lbl);
+            inp.value = '';
+        });
+    });
+    </script>
+
+    <p style="margin-top:1.5rem;">
+        <button type="submit">保存</button>
+    </p>
+</form>
+{% endblock %}

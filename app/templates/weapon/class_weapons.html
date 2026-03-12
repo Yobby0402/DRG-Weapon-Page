@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+{% block title %}{{ dwarf_class.name_cn }} - 武器选择{% endblock %}
+{% block body_class %}page-class-weapons{% endblock %}
+{% block content %}
+<p class="cw-back"><a href="{{ url_for('main.index') }}">← 返回兵种选择</a></p>
+
+<section
+    class="class-weapon-layout"
+    data-prev-class-url="{{ prev_class_url }}"
+    data-next-class-url="{{ next_class_url }}"
+>
+    <div class="weapon-column weapon-column-primary">
+        <h2>主武器</h2>
+        <div class="weapon-stack">
+            {% for w in primary_weapons %}
+            <a href="{{ url_for('weapon.weapon_detail', weapon_id=w.id) }}" class="weapon-icon-link" title="{{ w.name_cn }}">
+                {% if w.image_url %}
+                <img src="{{ asset_url('weapons', w.image_url) }}" alt="{{ w.name_cn }}">
+                {% else %}
+                <span class="weapon-icon-placeholder">{{ w.name_cn }}</span>
+                {% endif %}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="class-hero">
+        <h1>{{ dwarf_class.name_cn }}</h1>
+        <div class="class-hero-image-wrap">
+            {% if class_character_image %}
+            <img src="{{ asset_url('character', class_character_image) }}" alt="{{ dwarf_class.name_cn }}">
+            {% else %}
+            <span class="class-hero-placeholder">{{ dwarf_class.name_cn }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="weapon-column weapon-column-secondary">
+        <h2>副武器</h2>
+        <div class="weapon-stack">
+            {% for w in secondary_weapons %}
+            <a href="{{ url_for('weapon.weapon_detail', weapon_id=w.id) }}" class="weapon-icon-link" title="{{ w.name_cn }}">
+                {% if w.image_url %}
+                <img src="{{ asset_url('weapons', w.image_url) }}" alt="{{ w.name_cn }}">
+                {% else %}
+                <span class="weapon-icon-placeholder">{{ w.name_cn }}</span>
+                {% endif %}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% if class_nav_items %}
+<nav class="class-switcher" aria-label="兵种切换">
+    {% for item in class_nav_items %}
+    <a
+        href="{{ item.url }}"
+        class="class-switch-btn{% if item.is_current %} is-active{% endif %}"
+        data-class-switch
+        data-nav-dir="{{ item.nav_dir }}"
+        aria-current="{% if item.is_current %}page{% else %}false{% endif %}"
+    >
+        {{ item.name_cn }}
+    </a>
+    {% endfor %}
+</nav>
+{% endif %}
+{% endblock %}
+{% block extra_css %}
+<style>
+    body.page-class-weapons main.container {
+        max-width: 1400px;
+    }
+
+    .cw-back a {
+        color: var(--accent);
+    }
+
+    .class-weapon-layout {
+        display: grid;
+        grid-template-columns: minmax(120px, 180px) minmax(420px, 1fr) minmax(120px, 180px);
+        gap: 1.5rem;
+        align-items: center;
+        margin-top: 0.5rem;
+    }
+
+    .weapon-column h2 {
+        margin: 0 0 0.85rem;
+        text-align: center;
+    }
+
+    .weapon-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .weapon-icon-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: clamp(72px, 8vw, 92px);
+        height: clamp(72px, 8vw, 92px);
+        padding: 6px;
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.15s, filter 0.15s;
+        filter: brightness(0.9);
+    }
+
+    .weapon-icon-link:hover {
+        transform: scale(1.08);
+        filter: brightness(1.12);
+    }
+
+    .weapon-icon-link img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .weapon-icon-placeholder {
+        font-size: 0.72rem;
+        text-align: center;
+        color: var(--text-muted);
+        line-height: 1.25;
+    }
+
+    .class-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .class-hero h1 {
+        margin: 0;
+        text-align: center;
+    }
+
+    .class-hero-image-wrap {
+        width: min(100%, 680px);
+        height: min(78vh, 860px);
+        min-height: 520px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .class-hero-image-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .class-hero-placeholder {
+        color: var(--text-muted);
+        text-align: center;
+    }
+
+    .class-switcher {
+        display: flex;
+        justify-content: center;
+        gap: 0.6rem;
+        margin-top: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .class-switch-btn {
+        min-width: 86px;
+        padding: 0.38rem 0.8rem;
+        border-radius: 999px;
+        text-decoration: none;
+        text-align: center;
+        background: rgba(70, 70, 70, 0.85);
+        color: #c8c8c8;
+        transition: transform 0.12s, filter 0.12s, background 0.12s, color 0.12s;
+    }
+
+    .class-switch-btn:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.05);
+    }
+
+    .class-switch-btn.is-active {
+        background: var(--accent);
+        color: #1d1d1d;
+        font-weight: 700;
+    }
+
+    body.page-class-weapons main.container {
+        transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    body.page-class-weapons.class-exit-left main.container {
+        transform: translateX(-36px);
+        opacity: 0;
+    }
+
+    body.page-class-weapons.class-exit-right main.container {
+        transform: translateX(36px);
+        opacity: 0;
+    }
+
+    @keyframes class-enter-from-right {
+        from {
+            transform: translateX(40px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes class-enter-from-left {
+        from {
+            transform: translateX(-40px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    body.page-class-weapons.class-enter-from-right main.container {
+        animation: class-enter-from-right 0.18s ease;
+    }
+
+    body.page-class-weapons.class-enter-from-left main.container {
+        animation: class-enter-from-left 0.18s ease;
+    }
+
+    @media (max-width: 900px) {
+        .class-weapon-layout {
+            gap: 1rem;
+            grid-template-columns: minmax(88px, 130px) minmax(200px, 1fr) minmax(88px, 130px);
+        }
+
+        .class-hero-image-wrap {
+            min-height: 360px;
+            height: min(64vh, 620px);
+        }
+    }
+
+    @media (max-width: 700px) {
+        .class-weapon-layout {
+            grid-template-columns: 1fr 1fr;
+            grid-template-areas:
+                "hero hero"
+                "primary secondary";
+            align-items: start;
+        }
+
+        .weapon-column-primary { grid-area: primary; }
+        .weapon-column-secondary { grid-area: secondary; }
+        .class-hero { grid-area: hero; }
+
+        .class-hero-image-wrap {
+            min-height: 300px;
+            height: min(52vh, 460px);
+            width: min(100%, 420px);
+        }
+
+        .class-switch-btn {
+            min-width: 72px;
+            padding: 0.34rem 0.66rem;
+            font-size: 0.9rem;
+        }
+    }
+</style>
+{% endblock %}
+{% block extra_js %}
+<script>
+(() => {
+    const layout = document.querySelector(".class-weapon-layout");
+    if (!layout) return;
+
+    const prevUrl = layout.dataset.prevClassUrl || "";
+    const nextUrl = layout.dataset.nextClassUrl || "";
+    const body = document.body;
+    let navigating = false;
+    let wheelLocked = false;
+    let wheelAccumulator = 0;
+    let hoverTimer = null;
+
+    function navigateTo(url, dir) {
+        if (!url || navigating) return;
+        navigating = true;
+        const entryDir = dir === "prev" ? "prev" : "next";
+        window.sessionStorage.setItem("class_switch_entry", entryDir);
+        body.classList.add(entryDir === "prev" ? "class-exit-right" : "class-exit-left");
+        window.setTimeout(() => {
+            window.location.href = url;
+        }, 160);
+    }
+
+    const entry = window.sessionStorage.getItem("class_switch_entry");
+    if (entry === "next") {
+        body.classList.add("class-enter-from-right");
+    } else if (entry === "prev") {
+        body.classList.add("class-enter-from-left");
+    }
+    if (entry) {
+        window.sessionStorage.removeItem("class_switch_entry");
+        window.setTimeout(() => {
+            body.classList.remove("class-enter-from-right", "class-enter-from-left");
+        }, 220);
+    }
+
+    document.addEventListener("keydown", (event) => {
+        if (navigating) return;
+        const target = event.target;
+        const tagName = target && target.tagName ? target.tagName.toLowerCase() : "";
+        const isTyping = tagName === "input" || tagName === "textarea" || tagName === "select" || (target && target.isContentEditable);
+        if (isTyping) return;
+
+        if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            navigateTo(prevUrl, "prev");
+        } else if (event.key === "ArrowRight") {
+            event.preventDefault();
+            navigateTo(nextUrl, "next");
+        }
+    });
+
+    document.addEventListener("wheel", (event) => {
+        if (navigating || wheelLocked || event.ctrlKey || event.metaKey) return;
+        const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+        if (!delta) return;
+
+        event.preventDefault();
+        wheelAccumulator += delta;
+        if (Math.abs(wheelAccumulator) < 90) return;
+
+        const dir = wheelAccumulator > 0 ? "next" : "prev";
+        wheelAccumulator = 0;
+        wheelLocked = true;
+        navigateTo(dir === "next" ? nextUrl : prevUrl, dir);
+        window.setTimeout(() => {
+            wheelLocked = false;
+            wheelAccumulator = 0;
+        }, 280);
+    }, { passive: false });
+
+    const switchButtons = document.querySelectorAll("[data-class-switch]");
+    switchButtons.forEach((btn) => {
+        btn.addEventListener("click", (event) => {
+            event.preventDefault();
+            if (hoverTimer) {
+                window.clearTimeout(hoverTimer);
+                hoverTimer = null;
+            }
+            if (btn.classList.contains("is-active")) return;
+            const url = btn.getAttribute("href");
+            const dir = btn.dataset.navDir === "prev" ? "prev" : "next";
+            navigateTo(url, dir);
+        });
+        btn.addEventListener("mouseenter", () => {
+            if (navigating || btn.classList.contains("is-active")) return;
+            const url = btn.getAttribute("href");
+            const dir = btn.dataset.navDir === "prev" ? "prev" : "next";
+            hoverTimer = window.setTimeout(() => navigateTo(url, dir), 60);
+        });
+        btn.addEventListener("mouseleave", () => {
+            if (!hoverTimer) return;
+            window.clearTimeout(hoverTimer);
+            hoverTimer = null;
+        });
+    });
+})();
+</script>
+{% endblock %}

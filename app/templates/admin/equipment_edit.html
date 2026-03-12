@@ -1,0 +1,871 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ equipment.name_cn if equipment else '新建装备' }} - 管理{% endblock %}
+{% block content %}
+<h1>{{ equipment.name_cn if equipment else '新建装备' }}</h1>
+<form method="post" id="equipment-form">
+    <div class="card">
+        <h2>基本信息</h2>
+        <label>装备名称 *</label>
+        <input type="text" name="name_cn" value="{{ equipment.name_cn if equipment else '' }}" required placeholder="例如：深核等离子核">
+        <label>URL 标识 (slug)</label>
+        <input type="text" name="slug" value="{{ equipment.slug if equipment else '' }}" placeholder="留空则自动生成">
+        <label>所属职业</label>
+        <select name="dwarf_class_id">
+            <option value="">-- 共用（十字镐选此项）--</option>
+            {% for c in classes %}
+            <option value="{{ c.id }}" {% if equipment and equipment.dwarf_class_id == c.id %}selected{% endif %}>{{ c.name_cn }}</option>
+            {% endfor %}
+        </select>
+        <label>装备类型</label>
+        <select name="equipment_type" id="equipment_type">
+            {% for val, label in equipment_types %}
+            <option value="{{ val }}" {% if equipment and equipment.equipment_type == val %}selected{% elif not equipment and val == 'primary' %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <label>描述</label>
+        <textarea name="description" rows="3">{{ equipment.description if equipment and equipment.description else '' }}</textarea>
+
+        <label>装备图标</label>
+        <div class="asset-picker-row">
+            <input type="text" name="icon_filename" id="icon_filename" value="{{ equipment.image_url if equipment and equipment.image_url else '' }}" placeholder="图标文件名">
+            <button type="button" class="btn btn-sm" data-asset-picker data-category="weapons" data-target="icon_filename" data-preview="weapon_icon_preview">选择</button>
+        </div>
+        <p id="weapon_icon_preview" class="asset-preview" style="margin-top:0.25rem; min-height:2rem;">
+            {% if equipment and equipment.image_url %}
+            <img src="{{ asset_url('weapons', equipment.image_url) }}" alt="" class="asset-thumb" style="width:48px;height:48px;">
+            {% endif %}
+        </p>
+
+        <label>装备图片（大图）</label>
+        <div class="asset-picker-row">
+            <input type="text" name="picture_filename" id="picture_filename" value="{{ equipment.picture_url if equipment and equipment.picture_url else '' }}" placeholder="大图文件名">
+            <button type="button" class="btn btn-sm" data-asset-picker data-category="weapons" data-target="picture_filename" data-preview="weapon_picture_preview">选择</button>
+        </div>
+        <p id="weapon_picture_preview" class="asset-preview" style="margin-top:0.25rem; min-height:2rem;">
+            {% if equipment and equipment.picture_url %}
+            <img src="{{ asset_url('weapons', equipment.picture_url) }}" alt="" class="asset-thumb" style="max-width:120px;max-height:80px;">
+            {% endif %}
+        </p>
+
+        <label>基础属性</label>
+        <input type="hidden" name="base_attributes" id="base_attributes" value="{{ base_attributes_data | tojson }}">
+        <div id="base_attributes_list" class="attr-list"></div>
+        <button type="button" class="btn btn-sm" id="btn-add-base-attr">添加属性</button>
+
+        <label style="margin-top:1rem;">排序</label>
+        <input type="number" name="order" value="{{ equipment.order if equipment else 0 }}">
+    </div>
+
+    <div class="card">
+        <h2>加点配置</h2>
+        <label>加点层数（手雷填 0）</label>
+        <input type="number" name="tier_count" id="tier_count" min="0" max="5" value="{{ equipment.tier_count if equipment else 5 }}">
+        <div id="tiers-container"></div>
+    </div>
+
+    <div class="card" id="overclocks-card">
+        <h2>超频模组</h2>
+        <p class="muted" style="margin-bottom:0.5rem;">仅主武器、副武器可配置超频。每个超频包含名称、描述、图标与属性修改。</p>
+        <div id="overclocks-container"></div>
+        <button type="button" class="btn btn-sm" id="btn-add-overclock">添加超频</button>
+    </div>
+
+    <p><button type="submit">保存装备</button> <a href="{{ url_for('admin.equipment_list') }}" style="color:var(--muted); margin-left:1rem;">取消</a></p>
+</form>
+
+<!-- 素材选择弹窗 -->
+<div id="asset-picker-modal" class="asset-modal" style="display:none;">
+    <div class="asset-modal-backdrop"></div>
+    <div class="asset-modal-content" style="min-width: 360px; width: 95vw; max-width: 720px;">
+        <div class="asset-modal-header">
+            <span id="asset-modal-title">选择图片</span>
+            <button type="button" class="asset-modal-close">&times;</button>
+        </div>
+        <div class="asset-modal-search">
+            <input type="text" id="asset-modal-search-input" placeholder="按文件名搜索…" autocomplete="off">
+        </div>
+        <div id="asset-modal-grid" class="asset-modal-grid"></div>
+        <p class="asset-modal-empty" id="asset-modal-empty" style="display:none; color:var(--muted); padding: 1rem;">该分类下暂无图片。</p>
+    </div>
+</div>
+
+<!-- 添加基础属性弹窗 -->
+<div id="attr-modal" class="asset-modal" style="display:none;">
+    <div class="asset-modal-backdrop" data-close="attr-modal"></div>
+    <div class="asset-modal-content">
+        <div class="asset-modal-header"><span>添加属性</span><button type="button" class="asset-modal-close" data-close="attr-modal">&times;</button></div>
+        <div class="modal-body">
+            <label>属性名</label>
+            <input type="text" id="attr_name" placeholder="例如：伤害">
+            <label>数据类型</label>
+            <select id="attr_type">
+                <option value="float">数值</option>
+                <option value="percent">百分比</option>
+            </select>
+            <label>值</label>
+            <input type="number" id="attr_value" step="any" placeholder="0">
+            <label style="margin-top:0.5rem;display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
+                <input type="checkbox" id="attr_lower_is_better"> 越小越好（如后坐力、换弹时间等）
+            </label>
+            <p style="margin-top:1rem;"><button type="button" class="btn" id="attr-modal-confirm">确定</button></p>
+        </div>
+    </div>
+</div>
+
+<!-- 添加属性修改弹窗（加点项用） -->
+<div id="effect-modal" class="asset-modal" style="display:none;">
+    <div class="asset-modal-backdrop" data-close="effect-modal"></div>
+    <div class="asset-modal-content">
+        <div class="asset-modal-header"><span>添加属性修改</span><button type="button" class="asset-modal-close" data-close="effect-modal">&times;</button></div>
+        <div class="modal-body">
+            <label>类型</label>
+            <select id="effect_op">
+                <option value="add">新增</option>
+                <option value="modify">改动</option>
+            </select>
+            <div id="effect_change_wrap" style="display:none;">
+                <label>增减</label>
+                <select id="effect_change">
+                    <option value="increase">增加</option>
+                    <option value="decrease">减少</option>
+                </select>
+            </div>
+            <div id="effect_attr_wrap_add">
+                <label>属性名</label>
+                <input type="text" id="effect_attr" placeholder="例如：伤害">
+                <label style="margin-top:0.5rem;"><input type="checkbox" id="effect_text_only"> 纯文本描述（仅名称，无数值无类型）</label>
+                <label id="effect_lib_wrap" style="margin-top:0.3rem;display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
+                    <input type="checkbox" id="effect_lower_is_better"> 越小越好（如后坐力、换弹时间等）
+                </label>
+            </div>
+            <div id="effect_attr_wrap_modify" style="display:none;">
+                <label>选择要改动的属性</label>
+                <select id="effect_attr_select"><option value="">-- 请先在上方填写基础属性 --</option></select>
+            </div>
+            <div id="effect_value_and_type_wrap">
+            <label>数据类型</label>
+            <select id="effect_dataType">
+                <option value="float">数值</option>
+                <option value="percent">百分比</option>
+            </select>
+            <div id="effect_value_wrap_add">
+                <label>原值（未选该加点时的值，可为 0）</label>
+                <input type="number" id="effect_from_value" step="any" placeholder="0">
+                <label>变更后（选择该加点后的值）</label>
+                <input type="number" id="effect_value" step="any" placeholder="0">
+            </div>
+            <div id="effect_value_wrap_modify" style="display:none;">
+                <label>值</label>
+                <input type="number" id="effect_value_modify" step="any" placeholder="0">
+            </div>
+            </div>
+            <p style="margin-top:1rem;"><button type="button" class="btn" id="effect-modal-confirm">确定</button></p>
+        </div>
+    </div>
+</div>
+
+<!-- 从已有描述中选择 -->
+<div id="description-picker-modal" class="asset-modal" style="display:none;">
+    <div class="asset-modal-backdrop" data-close-desc-picker></div>
+    <div class="asset-modal-content" style="max-width: 420px;">
+        <div class="asset-modal-header"><span>选择已有描述</span><button type="button" class="asset-modal-close" data-close-desc-picker>&times;</button></div>
+        <div class="modal-body">
+            <p class="muted" style="margin-bottom:0.5rem;">从所有装备的加点项描述中选择。</p>
+            <div class="asset-modal-search" style="margin-bottom:0.5rem;">
+                <input type="text" id="description-picker-search-input" placeholder="输入关键词筛选描述…" autocomplete="off">
+            </div>
+            <div id="description-picker-list" style="max-height: 240px; overflow-y: auto;"></div>
+            <p class="muted" id="description-picker-empty" style="display:none;">暂无已有描述。</p>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="equipment-edit-config">{{ {
+    "tierOptionsByTier": tier_options_data or {},
+    "choicesPerTier": (equipment.choices_per_tier if equipment and equipment.choices_per_tier else {}),
+    "initialBaseAttrs": base_attributes_data or {},
+    "overclocksData": overclocks_data or [],
+    "overclockTypes": overclock_types or [],
+    "isEditMode": true if equipment else false,
+    "iconsCategory": ICONS_CATEGORY,
+    "overclocksCategory": OVERCLOCKS_CATEGORY,
+    "apiEntryByNameUrl": url_for("admin.api_entry_by_name"),
+    "apiAssetsListUrl": url_for("admin.api_assets_list"),
+    "apiDescriptionsListUrl": url_for("admin.api_descriptions_list")
+} | tojson }}</script>
+
+<script>
+(function() {
+    var form = document.getElementById('equipment-form');
+    if (!form) return;
+
+    const configEl = document.getElementById('equipment-edit-config');
+    const configData = configEl ? JSON.parse(configEl.textContent || '{}') : {};
+
+    const equipmentType = document.getElementById('equipment_type');
+    const tierCountInput = document.getElementById('tier_count');
+    const tiersContainer = document.getElementById('tiers-container');
+    const baseAttributesInput = document.getElementById('base_attributes');
+    const baseAttributesList = document.getElementById('base_attributes_list');
+    if (!equipmentType || !tierCountInput || !tiersContainer || !baseAttributesInput || !baseAttributesList) return;
+
+    const defaultTiers = { primary: 5, secondary: 5, pickaxe: 2, support_tool: 4, exploration_tool: 4, grenade: 0, armor: 4 };
+    const tierOptionsByTier = configData.tierOptionsByTier || {};
+    const choicesPerTier = configData.choicesPerTier || {};
+    const initialBaseAttrs = configData.initialBaseAttrs || {};
+    let overclocksData = configData.overclocksData || [];
+    const overclockTypes = configData.overclockTypes || [];
+    const isEditMode = !!configData.isEditMode;
+    const iconsCategory = configData.iconsCategory || 'icons';
+    const overclocksCategory = configData.overclocksCategory || 'overclocks';
+    const apiEntryByNameUrl = configData.apiEntryByNameUrl || '';
+    const apiAssetsListUrl = configData.apiAssetsListUrl || '';
+    const apiDescriptionsListUrl = configData.apiDescriptionsListUrl || '';
+
+    const typeLabels = { int: '数值', float: '数值', percent: '百分比' };
+    function normalizeNumericType(t) {
+        return t === 'percent' ? 'percent' : 'float';
+    }
+    function normalizeBaseAttrsCompat(attrsObj) {
+        const out = {};
+        if (!attrsObj || typeof attrsObj !== 'object') return out;
+        Object.keys(attrsObj).forEach(function(name) {
+            const raw = attrsObj[name];
+            if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+                const entry = Object.assign({}, raw);
+                entry.type = normalizeNumericType(raw.type);
+                const num = parseFloat(raw.value);
+                entry.value = isNaN(num) ? 0 : num;
+                out[name] = entry;
+            } else {
+                const num = parseFloat(raw);
+                out[name] = { type: 'float', value: isNaN(num) ? 0 : num };
+            }
+        });
+        return out;
+    }
+
+    var ASSETS_BASE = '/assets/';
+    var assetPickerFullList = [];
+    var assetPickerTargetId = '';
+    var assetPickerPreviewId = '';
+    var currentDescriptionTargetId = null;
+    var descriptionPickerAll = [];
+    var descriptionPickerLoading = false;
+
+    // ---------- 基础属性 ----------
+    let baseAttrs = normalizeBaseAttrsCompat(initialBaseAttrs);
+    function renderBaseAttrs() {
+        baseAttributesInput.value = JSON.stringify(baseAttrs);
+        let html = '';
+        for (const name of Object.keys(baseAttrs)) {
+            const o = baseAttrs[name];
+            const type = normalizeNumericType((o && o.type) || 'float');
+            const val = (o && o.value) != null ? o.value : 0;
+            const disp = type === 'percent' ? val + '%' : val;
+            const libTag = (o && o.lowerIsBetter) ? ' <span class="muted" style="color:#e0a030;">[越小越好]</span>' : '';
+            html += '<div class="attr-list-item"><span>' + escapeHtml(name) + '</span> <span class="muted">(' + (typeLabels[type] || '数值') + ')</span> ' + escapeHtml(String(disp)) + libTag + ' <button type="button" class="btn-inline" data-remove-attr="' + escapeHtml(name) + '">删除</button></div>';
+        }
+        baseAttributesList.innerHTML = html || '<span class="muted">暂无属性，点击下方按钮添加</span>';
+        baseAttributesList.querySelectorAll('[data-remove-attr]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                delete baseAttrs[btn.getAttribute('data-remove-attr')];
+                renderBaseAttrs();
+            });
+        });
+    }
+    document.getElementById('btn-add-base-attr').addEventListener('click', function() {
+        document.getElementById('attr_name').value = '';
+        document.getElementById('attr_type').value = 'float';
+        document.getElementById('attr_value').value = '';
+        document.getElementById('attr_lower_is_better').checked = false;
+        document.getElementById('attr-modal').style.display = 'flex';
+    });
+    document.querySelectorAll('[data-close="attr-modal"]').forEach(function(el) {
+        el.addEventListener('click', function() { document.getElementById('attr-modal').style.display = 'none'; });
+    });
+    document.getElementById('attr-modal-confirm').addEventListener('click', function() {
+        const name = document.getElementById('attr_name').value.trim();
+        if (!name) return;
+        const type = normalizeNumericType(document.getElementById('attr_type').value);
+        const val = document.getElementById('attr_value').value;
+        const num = parseFloat(val);
+        const lib = document.getElementById('attr_lower_is_better').checked;
+        var entry = { type: type, value: isNaN(num) ? 0 : num };
+        if (lib) entry.lowerIsBetter = true;
+        baseAttrs[name] = entry;
+        renderBaseAttrs();
+        document.getElementById('attr-modal').style.display = 'none';
+    });
+
+    equipmentType.addEventListener('change', function() {
+        tierCountInput.value = Object.prototype.hasOwnProperty.call(defaultTiers, this.value) ? defaultTiers[this.value] : 5;
+        renderTiers();
+    });
+    tierCountInput.addEventListener('change', renderTiers);
+
+    function escapeHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function optionRow(tier, choiceIndex, opt) {
+        const id = opt ? opt.id : '';
+        const nameCn = (opt && opt.name_cn) || '';
+        const desc = (opt && opt.description) || '';
+        const effectList = (opt && opt.effect) ? (Array.isArray(opt.effect) ? opt.effect : []) : [];
+        const iconFilename = (opt && opt.icon_url) || '';
+        const effectId = 'tier_' + tier + '_' + choiceIndex + '_effect';
+        const effectJson = JSON.stringify(effectList);
+        let effectHtml = '<div class="effect-list" id="' + effectId + '_list"></div><button type="button" class="btn btn-sm add-effect-btn" data-effect-target="' + effectId + '">添加属性修改</button>';
+        return '<div class="option-row" data-tier="' + tier + '" data-choice="' + choiceIndex + '">' +
+            (id ? '<input type="hidden" name="tier_' + tier + '_' + choiceIndex + '_id" value="' + id + '">' : '') +
+            '<input type="hidden" name="tier_' + tier + '_' + choiceIndex + '_effect" id="' + effectId + '" value="' + escapeHtml(effectJson) + '">' +
+            '<label>选项 ' + choiceIndex + ' 名称</label><input type="text" name="tier_' + tier + '_' + choiceIndex + '_name_cn" value="' + escapeHtml(nameCn) + '">' +
+            '<label>描述</label><div class="asset-picker-row" style="align-items:flex-start;">' +
+            '<input type="text" name="tier_' + tier + '_' + choiceIndex + '_description" id="tier_' + tier + '_' + choiceIndex + '_description" value="' + escapeHtml(desc) + '" placeholder="加点描述" style="flex:1;">' +
+            '<button type="button" class="btn btn-sm" data-pick-description data-target="tier_' + tier + '_' + choiceIndex + '_description">从已有描述中选择</button></div>' +
+            '<label>属性修改</label>' + effectHtml +
+            '<label>图标</label><div class="asset-picker-row">' +
+            '<input type="text" name="tier_' + tier + '_' + choiceIndex + '_icon_filename" id="tier_' + tier + '_' + choiceIndex + '_icon_filename" value="' + escapeHtml(iconFilename) + '" placeholder="选图或填文件名">' +
+            '<button type="button" class="btn btn-sm" data-asset-picker data-category="' + escapeHtml(iconsCategory) + '" data-target="tier_' + tier + '_' + choiceIndex + '_icon_filename" data-preview="tier_' + tier + '_' + choiceIndex + '_icon_preview">选择</button></div>' +
+            '<span id="tier_' + tier + '_' + choiceIndex + '_icon_preview" class="asset-preview" data-initial-icon="' + escapeHtml(iconFilename) + '"></span>' +
+            '<p class="entry-info muted" id="tier_' + tier + '_' + choiceIndex + '_entry_info" style="margin-top:0.25rem; font-size:0.9rem;"><span class="entry-name-label">词条：</span><span class="entry-name"></span><br><span class="entry-desc-label">描述：</span><span class="entry-desc"></span></p></div>';
+    }
+
+    function openEffectModal(effectTargetId) {
+        currentEffectTargetId = effectTargetId || null;
+        if (!currentEffectTargetId) return;
+        document.getElementById('effect_op').value = 'add';
+        document.getElementById('effect_change_wrap').style.display = 'none';
+        document.getElementById('effect_attr_wrap_add').style.display = 'block';
+        document.getElementById('effect_attr_wrap_modify').style.display = 'none';
+        document.getElementById('effect_value_wrap_add').style.display = 'block';
+        document.getElementById('effect_value_wrap_modify').style.display = 'none';
+        document.getElementById('effect_attr').value = '';
+        document.getElementById('effect_from_value').value = '';
+        document.getElementById('effect_value').value = '';
+        document.getElementById('effect_value_modify').value = '';
+        document.getElementById('effect_dataType').value = 'float';
+        document.getElementById('effect_text_only').checked = false;
+        document.getElementById('effect_lower_is_better').checked = false;
+        document.getElementById('effect_lib_wrap').style.display = '';
+        document.getElementById('effect_value_and_type_wrap').style.display = 'block';
+        document.getElementById('effect-modal').style.display = 'flex';
+    }
+
+    tiersContainer.addEventListener('click', function(e) {
+        var btn = e.target && e.target.closest && e.target.closest('.add-effect-btn');
+        if (!btn) return;
+        openEffectModal(btn.getAttribute('data-effect-target'));
+    });
+
+    function renderTiers() {
+        const n = parseInt(tierCountInput.value, 10) || 0;
+        const isPrimaryOrSecondary = equipmentType.value === 'primary' || equipmentType.value === 'secondary';
+        const minChoices = isPrimaryOrSecondary ? 2 : 1;
+        let html = '';
+        for (let t = 1; t <= n; t++) {
+            const existingOpts = tierOptionsByTier[t];
+            const choices = choicesPerTier[t] || (existingOpts && existingOpts.length ? existingOpts.length : (isPrimaryOrSecondary ? 2 : 2));
+            html += '<div class="card" data-tier="' + t + '"><h3>第 ' + t + ' 层</h3>';
+            html += '<label>本层选项数</label><select name="choice_count_' + t + '" class="choice-count" data-tier="' + t + '">';
+            for (let c = minChoices; c <= 3; c++) html += '<option value="' + c + '"' + (c === choices ? ' selected' : '') + '>' + c + ' 选 1</option>';
+            html += '</select><div class="tier-options" data-tier="' + t + '">';
+            const opts = tierOptionsByTier[t] || [];
+            for (let ci = 1; ci <= Math.max(choices, opts.length); ci++) {
+                const opt = opts.find(function(o) { return o.choice_index === ci; });
+                html += optionRow(t, ci, opt);
+            }
+            html += '</div></div>';
+        }
+        tiersContainer.innerHTML = html;
+        tiersContainer.querySelectorAll('.choice-count').forEach(function(sel) {
+            sel.addEventListener('change', function() {
+                const t = parseInt(this.dataset.tier, 10);
+                const count = parseInt(this.value, 10);
+                const optsDiv = this.closest('.card').querySelector('.tier-options');
+                const existing = optsDiv.querySelectorAll('.option-row');
+                for (let i = existing.length - 1; i >= count; i--) existing[i].remove();
+                for (let ci = existing.length + 1; ci <= count; ci++) optsDiv.insertAdjacentHTML('beforeend', optionRow(t, ci, null));
+            });
+        });
+        tiersContainer.querySelectorAll('[id$="_effect"]').forEach(function(inp) {
+            if (inp.id && inp.id.endsWith('_effect') && inp.type === 'hidden') {
+                const listId = inp.id + '_list';
+                const listEl = document.getElementById(listId);
+                if (!listEl) return;
+                let arr = [];
+                try { arr = JSON.parse(inp.value || '[]'); } catch(e) {}
+                let listHtml = '';
+                arr.forEach(function(item, idx) {
+                    var disp = formatEffectItemDisplay(item);
+                    var label = (item.textOnly ? '' : escapeHtml(item.attr || '') + ' ');
+                    listHtml += '<div class="attr-list-item"><span>' + label + '</span>' + disp + ' <button type="button" class="btn-inline" data-effect-index="' + idx + '" data-effect-input="' + inp.id + '">删除</button></div>';
+                });
+                listEl.innerHTML = listHtml || '<span class="muted">暂无</span>';
+                listEl.querySelectorAll('[data-effect-index]').forEach(function(b) {
+                    b.addEventListener('click', function() {
+                        const id = b.getAttribute('data-effect-input');
+                        const input = document.getElementById(id);
+                        let a = []; try { a = JSON.parse(input.value || '[]'); } catch(e) {}
+                        a.splice(parseInt(b.getAttribute('data-effect-index'), 10), 1);
+                        input.value = JSON.stringify(a);
+                        renderEffectList(id);
+                    });
+                });
+            }
+        });
+        fillInitialPreviews();
+    }
+
+    function overclockRowHtml(i, oc) {
+        oc = oc || {};
+        const id = oc.id || '';
+        const nameCn = oc.name_cn || '';
+        const ocType = oc.overclock_type || '';
+        const desc = oc.description || '';
+        const iconUrl = oc.icon_url || '';
+        const effectList = Array.isArray(oc.effect) ? oc.effect : [];
+        const traitsList = Array.isArray(oc.traits) ? oc.traits : [];
+        const effectId = 'overclock_' + i + '_effect';
+        const traitsId = 'overclock_' + i + '_traits';
+        let typeOptions = '<option value="">-- 请选择 --</option>';
+        for (let k = 0; k < overclockTypes.length; k++) {
+            const v = overclockTypes[k][0];
+            const label = overclockTypes[k][1];
+            typeOptions += '<option value="' + escapeHtml(v) + '"' + (ocType === v ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+        }
+        return '<div class="card" data-overclock-index="' + i + '" style="margin-top:0.75rem;">' +
+            (id ? '<input type="hidden" name="overclock_' + i + '_id" value="' + escapeHtml(String(id)) + '">' : '') +
+            '<label>名称 *</label><input type="text" name="overclock_' + i + '_name_cn" value="' + escapeHtml(nameCn) + '" placeholder="超频名称">' +
+            '<label>类型</label><select name="overclock_' + i + '_overclock_type">' + typeOptions + '</select>' +
+            '<label>描述</label><textarea name="overclock_' + i + '_description" rows="2">' + escapeHtml(desc) + '</textarea>' +
+            '<label>图标</label><div class="asset-picker-row">' +
+            '<input type="text" name="overclock_' + i + '_icon_filename" id="overclock_' + i + '_icon_filename" value="' + escapeHtml(iconUrl) + '" placeholder="选图或填文件名">' +
+            '<button type="button" class="btn btn-sm" data-asset-picker data-category="' + escapeHtml(overclocksCategory) + '" data-target="overclock_' + i + '_icon_filename" data-preview="overclock_' + i + '_icon_preview">选择</button></div>' +
+            '<p id="overclock_' + i + '_icon_preview" class="asset-preview" style="margin-top:0.25rem; min-height:2rem;" data-initial-icon="' + escapeHtml(iconUrl) + '"></p>' +
+            '<label>属性修改</label><input type="hidden" name="overclock_' + i + '_effect" id="' + effectId + '" value="' + escapeHtml(JSON.stringify(effectList)) + '">' +
+            '<div id="' + effectId + '_list" class="effect-list"></div>' +
+            '<button type="button" class="btn btn-sm add-effect-btn" data-effect-target="' + effectId + '">添加属性修改</button>' +
+            '<label style="margin-top:0.6rem;">词条描述</label>' +
+            '<input type="hidden" name="overclock_' + i + '_traits" id="' + traitsId + '" value="' + escapeHtml(JSON.stringify(traitsList)) + '">' +
+            '<div id="' + traitsId + '_list" class="traits-list"></div>' +
+            '<div style="display:flex;gap:0.4rem;margin-top:0.3rem;">' +
+            '<input type="text" id="' + traitsId + '_input" placeholder="词条文本，如：大幅增加子弹数" style="flex:1;">' +
+            '<select id="' + traitsId + '_sign" style="width:auto;"><option value="positive">增益 ▲</option><option value="negative">减益 ▼</option></select>' +
+            '<button type="button" class="btn btn-sm" data-add-trait="' + traitsId + '">添加</button></div> ' +
+            '<button type="button" class="btn btn-sm" data-remove-overclock data-index="' + i + '" style="margin-top:0.5rem;">删除此超频</button></div>';
+    }
+    function syncOverclocksFromDom() {
+        var container = document.getElementById('overclocks-container');
+        if (!container) return;
+        for (var i = 0; i < overclocksData.length; i++) {
+            var prefix = 'overclock_' + i + '_';
+            var nameInp = container.querySelector('[name="' + prefix + 'name_cn"]');
+            if (nameInp) overclocksData[i].name_cn = nameInp.value;
+            var typeInp = container.querySelector('[name="' + prefix + 'overclock_type"]');
+            if (typeInp) overclocksData[i].overclock_type = typeInp.value;
+            var descInp = container.querySelector('[name="' + prefix + 'description"]');
+            if (descInp) overclocksData[i].description = descInp.value;
+            var iconInp = container.querySelector('[name="' + prefix + 'icon_filename"]');
+            if (iconInp) overclocksData[i].icon_url = iconInp.value;
+            var effInp = document.getElementById('overclock_' + i + '_effect');
+            if (effInp) { try { overclocksData[i].effect = JSON.parse(effInp.value || '[]'); } catch(e) {} }
+            var traitsInp = document.getElementById('overclock_' + i + '_traits');
+            if (traitsInp) { try { overclocksData[i].traits = JSON.parse(traitsInp.value || '[]'); } catch(e) {} }
+            var idInp = container.querySelector('[name="' + prefix + 'id"]');
+            if (idInp) overclocksData[i].id = idInp.value;
+        }
+    }
+    function renderOverclocks() {
+        syncOverclocksFromDom();
+        const container = document.getElementById('overclocks-container');
+        if (!container) return;
+        let html = '';
+        for (let i = 0; i < overclocksData.length; i++) {
+            html += overclockRowHtml(i, overclocksData[i]);
+        }
+        if (overclocksData.length > 0) {
+            html += '<input type="hidden" name="overclock_indices" value="' + overclocksData.map(function(_, i) { return i; }).join(',') + '">';
+        }
+        container.innerHTML = html;
+        container.querySelectorAll('[id^="overclock_"][id$="_effect"]').forEach(function(inp) {
+            if (inp.id && inp.type === 'hidden') renderEffectList(inp.id);
+        });
+        container.querySelectorAll('[data-remove-overclock]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const idx = parseInt(btn.getAttribute('data-index'), 10);
+                overclocksData.splice(idx, 1);
+                renderOverclocks();
+            });
+        });
+        container.querySelectorAll('[id$="_traits"]').forEach(function(inp) {
+            if (inp.id && inp.type === 'hidden') renderTraitsList(inp.id);
+        });
+        container.querySelectorAll('[data-add-trait]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var traitsId = btn.getAttribute('data-add-trait');
+                var textInp = document.getElementById(traitsId + '_input');
+                var signSel = document.getElementById(traitsId + '_sign');
+                if (!textInp || !signSel) return;
+                var text = textInp.value.trim();
+                if (!text) return;
+                var hiddenInp = document.getElementById(traitsId);
+                var arr = []; try { arr = JSON.parse(hiddenInp.value || '[]'); } catch(e) {}
+                arr.push({ text: text, positive: signSel.value === 'positive' });
+                hiddenInp.value = JSON.stringify(arr);
+                textInp.value = '';
+                renderTraitsList(traitsId);
+            });
+        });
+    }
+    function renderTraitsList(traitsId) {
+        var inp = document.getElementById(traitsId);
+        var listEl = document.getElementById(traitsId + '_list');
+        if (!inp || !listEl) return;
+        var arr = []; try { arr = JSON.parse(inp.value || '[]'); } catch(e) {}
+        var html = '';
+        for (var i = 0; i < arr.length; i++) {
+            var t = arr[i];
+            var icon = t.positive ? '<span style="color:#6bcf7b;">▲</span>' : '<span style="color:#e06c75;">▼</span>';
+            html += '<div class="attr-list-item">' + icon + ' ' + escapeHtml(t.text) + ' <button type="button" class="btn-inline" data-remove-trait="' + i + '" data-traits-id="' + escapeHtml(traitsId) + '">删除</button></div>';
+        }
+        listEl.innerHTML = html || '<span class="muted">暂无词条</span>';
+        listEl.querySelectorAll('[data-remove-trait]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                var idx = parseInt(btn.getAttribute('data-remove-trait'), 10);
+                var tid = btn.getAttribute('data-traits-id');
+                var hinp = document.getElementById(tid);
+                if (!hinp) return;
+                var a = []; try { a = JSON.parse(hinp.value || '[]'); } catch(e) {}
+                a.splice(idx, 1);
+                hinp.value = JSON.stringify(a);
+                renderTraitsList(tid);
+            });
+        });
+    }
+    document.getElementById('btn-add-overclock').addEventListener('click', function() {
+        overclocksData.push({});
+        renderOverclocks();
+    });
+    document.getElementById('overclocks-container').addEventListener('click', function(e) {
+        const btn = e.target && e.target.closest && e.target.closest('.add-effect-btn');
+        if (!btn) return;
+        openEffectModal(btn.getAttribute('data-effect-target'));
+    });
+
+    let currentEffectTargetId = null;
+    function formatEffectItemDisplay(item) {
+        if (item.textOnly && (item.text != null && item.text !== '')) {
+            return '纯文本 ' + escapeHtml(String(item.text));
+        }
+        var op = item.op === 'modify' ? ('改动-' + (item.change === 'increase' ? '增加' : '减少')) : '新增';
+        var suf = item.dataType === 'percent' ? '%' : '';
+        var toVal = (item.value != null && item.value !== '') ? (item.value + suf) : '';
+        if (item.op === 'add' && 'fromValue' in item) {
+            var fromVal = (item.fromValue != null && item.fromValue !== '') ? (item.fromValue + suf) : '0';
+            return op + ' ' + escapeHtml(String(fromVal)) + ' -> ' + escapeHtml(String(toVal));
+        }
+        return op + ' ' + escapeHtml(String(toVal));
+    }
+    function renderEffectList(inputId) {
+        const inp = document.getElementById(inputId);
+        const listEl = document.getElementById(inputId + '_list');
+        if (!inp || !listEl) return;
+        let arr = []; try { arr = JSON.parse(inp.value || '[]'); } catch(e) {}
+        let html = '';
+        arr.forEach(function(item, idx) {
+            var disp = formatEffectItemDisplay(item);
+            var label = (item.textOnly ? '' : escapeHtml(item.attr || '') + ' ');
+            html += '<div class="attr-list-item"><span>' + label + '</span>' + disp + ' <button type="button" class="btn-inline" data-effect-index="' + idx + '" data-effect-input="' + inputId + '">删除</button></div>';
+        });
+        listEl.innerHTML = html || '<span class="muted">暂无</span>';
+        listEl.querySelectorAll('[data-effect-index]').forEach(function(b) {
+            b.addEventListener('click', function() {
+                const id = b.getAttribute('data-effect-input');
+                const input = document.getElementById(id);
+                let a = []; try { a = JSON.parse(input.value || '[]'); } catch(e) {}
+                a.splice(parseInt(b.getAttribute('data-effect-index'), 10), 1);
+                input.value = JSON.stringify(a);
+                renderEffectList(id);
+            });
+        });
+    }
+
+    document.getElementById('effect_op').addEventListener('change', function() {
+        var isModify = this.value === 'modify';
+        document.getElementById('effect_change_wrap').style.display = isModify ? 'block' : 'none';
+        document.getElementById('effect_attr_wrap_add').style.display = isModify ? 'none' : 'block';
+        document.getElementById('effect_attr_wrap_modify').style.display = isModify ? 'block' : 'none';
+        var textOnly = document.getElementById('effect_text_only').checked;
+        document.getElementById('effect_value_and_type_wrap').style.display = (isModify || !textOnly) ? 'block' : 'none';
+        document.getElementById('effect_value_wrap_add').style.display = isModify ? 'none' : 'block';
+        document.getElementById('effect_value_wrap_modify').style.display = isModify ? 'block' : 'none';
+        if (isModify) syncEffectAttrSelect();
+    });
+    document.getElementById('effect_text_only').addEventListener('change', function() {
+        var textOnly = this.checked;
+        document.getElementById('effect_value_and_type_wrap').style.display = textOnly ? 'none' : 'block';
+        document.getElementById('effect_lib_wrap').style.display = textOnly ? 'none' : '';
+    });
+    function syncEffectAttrSelect() {
+        var sel = document.getElementById('effect_attr_select');
+        sel.innerHTML = '';
+        var keys = Object.keys(baseAttrs);
+        if (keys.length === 0) {
+            sel.appendChild(new Option('-- 请先在上方填写基础属性 --', ''));
+            return;
+        }
+        keys.forEach(function(k) {
+            sel.appendChild(new Option(k, k));
+        });
+        var firstTypeRaw = (baseAttrs[keys[0]] && baseAttrs[keys[0]].type) || 'float';
+        var firstType = normalizeNumericType(firstTypeRaw);
+        document.getElementById('effect_dataType').value = firstType;
+        sel.selectedIndex = 0;
+    }
+    document.getElementById('effect_attr_select').addEventListener('change', function() {
+        var name = this.value;
+        if (!name || !baseAttrs[name]) return;
+        var t = baseAttrs[name] && baseAttrs[name].type;
+        document.getElementById('effect_dataType').value = normalizeNumericType(t);
+    });
+    document.querySelectorAll('[data-close="effect-modal"]').forEach(function(el) {
+        el.addEventListener('click', function() { document.getElementById('effect-modal').style.display = 'none'; });
+    });
+    document.getElementById('effect-modal-confirm').addEventListener('click', function() {
+        if (!currentEffectTargetId) return;
+        const inp = document.getElementById(currentEffectTargetId);
+        if (!inp) return;
+        const op = document.getElementById('effect_op').value;
+        const dataType = document.getElementById('effect_dataType').value;
+        let arr = []; try { arr = JSON.parse(inp.value || '[]'); } catch(e) {}
+        if (op === 'add') {
+            var textOnlyEl = document.getElementById('effect_text_only');
+            if (textOnlyEl && textOnlyEl.checked) {
+                var attrInput = document.getElementById('effect_attr');
+                var name = (attrInput && attrInput.value) ? attrInput.value.trim() : '';
+                if (!name) return;
+                arr.push({ op: 'add', textOnly: true, text: name });
+            } else {
+                const attrInput = document.getElementById('effect_attr');
+                const attr = (attrInput && attrInput.value) ? attrInput.value.trim() : '';
+                if (!attr) return;
+                const fromVal = document.getElementById('effect_from_value').value;
+                const toVal = document.getElementById('effect_value').value;
+                const numFrom = parseFloat(fromVal);
+                const numTo = parseFloat(toVal);
+                var effObj = { op: 'add', attr: attr, fromValue: isNaN(numFrom) ? 0 : numFrom, value: isNaN(numTo) ? 0 : numTo, dataType: dataType };
+                var libCheck = document.getElementById('effect_lower_is_better');
+                if (libCheck && libCheck.checked) effObj.lowerIsBetter = true;
+                arr.push(effObj);
+            }
+        } else {
+            const change = document.getElementById('effect_change').value;
+            const attrInput = document.getElementById('effect_attr_select');
+            const attr = (attrInput && attrInput.value) ? attrInput.value.trim() : '';
+            if (!attr) return;
+            const val = document.getElementById('effect_value_modify').value;
+            const num = parseFloat(val);
+            arr.push({ op: 'modify', attr: attr, value: isNaN(num) ? 0 : num, dataType: dataType, change: change });
+        }
+        inp.value = JSON.stringify(arr);
+        renderEffectList(currentEffectTargetId);
+        document.getElementById('effect-modal').style.display = 'none';
+    });
+
+    if (tierCountInput.value === '' && !isEditMode) tierCountInput.value = 5;
+    renderBaseAttrs();
+    renderTiers();
+    renderOverclocks();
+    fillInitialPreviews();
+
+    function renderAssetGrid(list, targetId, previewId, currentSelectedFilename) {
+        const modalGrid = document.getElementById('asset-modal-grid');
+        const modalEmpty = document.getElementById('asset-modal-empty');
+        modalGrid.innerHTML = '';
+        if (!list || list.length === 0) {
+            modalEmpty.style.display = 'block';
+            modalEmpty.textContent = assetPickerFullList.length > 0 ? '无匹配结果，请修改搜索词。' : '该分类下暂无图片。';
+            return;
+        }
+        modalEmpty.style.display = 'none';
+        list.forEach(function(item) {
+            var div = document.createElement('div');
+            div.className = 'asset-modal-item' + (currentSelectedFilename && item.filename === currentSelectedFilename ? ' asset-modal-item-selected' : '');
+            div.title = item.filename;
+            div.innerHTML = '<img src="' + escapeHtml(item.url) + '" alt="">';
+            div.addEventListener('click', function() {
+                var input = document.getElementById(targetId);
+                if (input) input.value = item.filename;
+                var preview = previewId ? document.getElementById(previewId) : null;
+                if (preview) preview.innerHTML = '<img src="' + escapeHtml(item.url) + '" class="asset-thumb" alt="" style="max-width:120px;max-height:80px;">';
+                fillEntryInfoForIconInput(targetId);
+                document.getElementById('asset-picker-modal').style.display = 'none';
+            });
+            modalGrid.appendChild(div);
+        });
+    }
+    function getEntryStemFromFilename(filename) {
+        if (!filename || typeof filename !== 'string') return '';
+        var i = filename.lastIndexOf('.');
+        return i > 0 ? filename.slice(0, i) : filename;
+    }
+    function fillEntryInfoForIconInput(iconInputId) {
+        var input = document.getElementById(iconInputId);
+        if (!input) return;
+        var stem = getEntryStemFromFilename(input.value);
+        var entryInfoId = iconInputId.replace(/_icon_filename$/, '_entry_info');
+        var block = document.getElementById(entryInfoId);
+        if (!block) return;
+        var nameEl = block.querySelector('.entry-name');
+        var descEl = block.querySelector('.entry-desc');
+        if (nameEl) nameEl.textContent = stem || '—';
+        if (descEl) descEl.textContent = '—';
+        if (!stem) { if (descEl) descEl.textContent = '—'; return; }
+        fetch(apiEntryByNameUrl + '?name=' + encodeURIComponent(stem))
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (nameEl) nameEl.textContent = (data && data.name) ? data.name : stem;
+                if (descEl) descEl.textContent = (data && data.description) ? data.description : '—';
+            })
+            .catch(function() { if (descEl) descEl.textContent = '—'; });
+    }
+    function fillAllEntryInfos() {
+        document.querySelectorAll('#tiers-container input[id$="_icon_filename"]').forEach(function(inp) {
+            if (inp.id) fillEntryInfoForIconInput(inp.id);
+        });
+    }
+    function renderDescriptionPickerList(fullList, keyword) {
+        var listEl = document.getElementById('description-picker-list');
+        var emptyEl = document.getElementById('description-picker-empty');
+        if (!listEl || !emptyEl) return;
+        var all = Array.isArray(fullList) ? fullList : [];
+        var kw = (keyword || '').trim().toLowerCase();
+        var filtered = kw ? all.filter(function(text) { return String(text || '').toLowerCase().indexOf(kw) !== -1; }) : all;
+        listEl.innerHTML = '';
+        if (!filtered || filtered.length === 0) {
+            emptyEl.style.display = 'block';
+            emptyEl.textContent = all.length > 0 ? '没有匹配结果，请修改关键词。' : '暂无已有描述。';
+            return;
+        }
+        emptyEl.style.display = 'none';
+        filtered.forEach(function(text) {
+            var div = document.createElement('div');
+            div.className = 'attr-list-item';
+            div.style.cursor = 'pointer';
+            div.textContent = (text && text.length > 60) ? text.slice(0, 60) + '…' : (text || '');
+            div.title = text || '';
+            div.addEventListener('click', function() {
+                var target = document.getElementById(currentDescriptionTargetId);
+                if (target) target.value = text || '';
+                var modal = document.getElementById('description-picker-modal');
+                if (modal) modal.style.display = 'none';
+            });
+            listEl.appendChild(div);
+        });
+    }
+
+    document.addEventListener('click', function(e) {
+        var clicked = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+        if (!clicked || typeof clicked.closest !== 'function') return;
+
+        var assetBtn = clicked.closest('[data-asset-picker]');
+        if (assetBtn) {
+            e.preventDefault();
+            var category = assetBtn.getAttribute('data-category');
+            var targetId = assetBtn.getAttribute('data-target');
+            var previewId = assetBtn.getAttribute('data-preview');
+            var titleEl = document.getElementById('asset-modal-title');
+            var searchInput = document.getElementById('asset-modal-search-input');
+            var modalGrid = document.getElementById('asset-modal-grid');
+            var modalEmpty = document.getElementById('asset-modal-empty');
+            var modal = document.getElementById('asset-picker-modal');
+            if (!modal || !modalGrid) return;
+            if (titleEl) titleEl.textContent = '选择图片 (' + (category || '') + ')';
+            if (searchInput) searchInput.value = '';
+            assetPickerTargetId = targetId || '';
+            assetPickerPreviewId = previewId || '';
+            modalGrid.innerHTML = '';
+            if (modalEmpty) modalEmpty.style.display = 'none';
+            modal.style.display = 'flex';
+            fetch(apiAssetsListUrl + '?category=' + encodeURIComponent(category || ''))
+                .then(function(r) { return r.json(); })
+                .then(function(list) {
+                    assetPickerFullList = list || [];
+                    var kw = (searchInput && searchInput.value) ? searchInput.value.trim().toLowerCase() : '';
+                    var filtered = kw ? assetPickerFullList.filter(function(item) { return (item.filename || '').toLowerCase().indexOf(kw) !== -1; }) : assetPickerFullList;
+                    var currentVal = (assetPickerTargetId && document.getElementById(assetPickerTargetId)) ? document.getElementById(assetPickerTargetId).value.trim() : '';
+                    renderAssetGrid(filtered, assetPickerTargetId, assetPickerPreviewId, currentVal);
+                });
+            return;
+        }
+
+        var descBtn = clicked.closest('[data-pick-description]');
+        if (descBtn) {
+            e.preventDefault();
+            currentDescriptionTargetId = descBtn.getAttribute('data-target');
+            if (!currentDescriptionTargetId) return;
+            var listEl = document.getElementById('description-picker-list');
+            var emptyEl = document.getElementById('description-picker-empty');
+            var descModal = document.getElementById('description-picker-modal');
+            var descSearchInput = document.getElementById('description-picker-search-input');
+            if (!listEl || !descModal || !descSearchInput) return;
+            listEl.innerHTML = '<p class="muted">加载中…</p>';
+            if (emptyEl) emptyEl.style.display = 'none';
+            descSearchInput.value = '';
+            descModal.style.display = 'flex';
+            setTimeout(function() { descSearchInput.focus(); }, 0);
+            descriptionPickerLoading = true;
+            fetch(apiDescriptionsListUrl)
+                .then(function(r) { return r.json(); })
+                .then(function(list) {
+                    descriptionPickerLoading = false;
+                    descriptionPickerAll = Array.isArray(list) ? list : [];
+                    renderDescriptionPickerList(descriptionPickerAll, descSearchInput.value);
+                })
+                .catch(function() {
+                    descriptionPickerLoading = false;
+                    descriptionPickerAll = [];
+                    listEl.innerHTML = '';
+                    if (emptyEl) { emptyEl.style.display = 'block'; emptyEl.textContent = '加载失败，请重试。'; }
+                });
+        }
+    });
+    var descSearchInputEl = document.getElementById('description-picker-search-input');
+    if (descSearchInputEl) descSearchInputEl.addEventListener('input', function() {
+        if (descriptionPickerLoading) return;
+        renderDescriptionPickerList(descriptionPickerAll, this.value);
+    });
+    document.querySelectorAll('[data-close-desc-picker]').forEach(function(el) {
+        el.addEventListener('click', function() { document.getElementById('description-picker-modal').style.display = 'none'; });
+    });
+
+    var searchInputEl = document.getElementById('asset-modal-search-input');
+    if (searchInputEl) searchInputEl.addEventListener('input', function() {
+        var kw = this.value.trim().toLowerCase();
+        var filtered = kw ? assetPickerFullList.filter(function(item) { return (item.filename || '').toLowerCase().indexOf(kw) !== -1; }) : assetPickerFullList;
+        var currentVal = (assetPickerTargetId && document.getElementById(assetPickerTargetId)) ? document.getElementById(assetPickerTargetId).value.trim() : '';
+        renderAssetGrid(filtered, assetPickerTargetId, assetPickerPreviewId, currentVal);
+    });
+    var backdrop = document.querySelector('#asset-picker-modal .asset-modal-backdrop');
+    if (backdrop) backdrop.addEventListener('click', function() { document.getElementById('asset-picker-modal').style.display = 'none'; });
+    var closeBtn = document.querySelector('#asset-picker-modal .asset-modal-close');
+    if (closeBtn) closeBtn.addEventListener('click', function() { document.getElementById('asset-picker-modal').style.display = 'none'; });
+
+    function fillInitialPreviews() {
+        document.querySelectorAll('.asset-preview[data-initial-icon]').forEach(function(span) {
+            var name = span.getAttribute('data-initial-icon');
+            if (name) {
+                var category = span.closest('[data-tier]') ? iconsCategory : (span.closest('[data-overclock-index]') ? overclocksCategory : 'weapons');
+                span.innerHTML = '<img src="' + ASSETS_BASE + category + '/' + encodeURIComponent(name) + '" class="asset-thumb" alt="" style="max-width:120px;max-height:80px;">';
+            }
+            span.removeAttribute('data-initial-icon');
+        });
+        fillAllEntryInfos();
+    }
+})();
+</script>
+{% endblock %}
+

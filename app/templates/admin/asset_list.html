@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% block title %}素材说明 - 管理{% endblock %}
+{% block content %}
+<h1>素材说明</h1>
+<p>图片请直接放入项目下的 <strong>assets</strong> 文件夹对应子目录，数据库中只保存<strong>文件名</strong>，服务器按名称查找图片。</p>
+<div class="card">
+    <h2>目录结构</h2>
+    <ul>
+        <li><strong>assets/{{ ICONS_CATEGORY }}/</strong> — 加点项图标、改装选项图标</li>
+        <li><strong>assets/weapons/</strong> — 武器图标、武器图片</li>
+        <li><strong>assets/{{ OVERCLOCKS_CATEGORY }}/</strong> — 超频模组图片</li>
+    </ul>
+    <p>在装备/加点项编辑页的「图片文件名」中填写文件名即可，例如 <code>deep_core.png</code>。</p>
+</div>
+<p><a href="{{ url_for('admin.equipment_list') }}" class="btn">返回装备库</a></p>
+{% endblock %}

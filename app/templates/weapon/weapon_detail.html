@@ -1,0 +1,1631 @@
+{% extends "base.html" %}
+{% block title %}{{ weapon.name_cn }} - 加点与推荐{% endblock %}
+{% block body_class %}page-weapon-detail{% endblock %}
+{% block extra_css %}
+<style>
+    body.page-weapon-detail main {
+        display: flex;
+        flex-direction: column;
+        background: #736951;
+    }
+
+    body.page-weapon-detail main .wd-layout {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .wd-layout {
+        display: flex;
+        flex-wrap: nowrap;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .wd-left {
+        position: relative;
+        flex: 0 0 50%;
+        min-width: 280px;
+        display: flex;
+        flex-direction: column;
+        padding: 1rem;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    .wd-right {
+        flex: 0 0 50%;
+        min-width: 200px;
+        padding: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        box-shadow: -4px 0 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .wd-right-inner {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .wd-tier-section {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        margin: 0.5rem 0.5rem;
+    }
+
+    .wd-tier-header {
+        background: var(--accent);
+        color: #000;
+        padding: 0.35rem 0.6rem;
+        font-weight: bold;
+        text-align: left;
+        flex-shrink: 0;
+        margin-bottom: 0.4rem;
+    }
+
+    .wd-tier-grid {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.25rem 0.5rem;
+    }
+
+    #wd-tier-grid-wrap {
+        position: relative;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .wd-tier-first-col-bg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        background: rgba(25, 27, 32, 0.85);
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .wd-tier-grid-inner {
+        position: relative;
+        z-index: 1;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .wd-tier-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 2%;
+        flex: 0 0 auto;
+        height: min(60px, 7vh);
+        position: relative;
+        z-index: 1;
+    }
+
+    .wd-tier-row .wd-hex-wrap {
+        position: relative;
+        display: flex;
+        flex-shrink: 0;
+        height: 100%;
+        width: auto;
+        max-width: 100%;
+        aspect-ratio: 72/50;
+    }
+
+    .wd-tier-row .wd-hex-wrap .wd-hex {
+        height: 100%;
+        width: 100%;
+        max-height: 100%;
+        position: relative;
+        z-index: 1;
+    }
+
+    .wd-tier-row .wd-hex-wrap.wd-hex-slot-selected .wd-hex {
+        background: rgba(25, 27, 32, 0.9);
+    }
+
+    .wd-tier-row .wd-hex-wrap.wd-hex-slot-selected .wd-hex-placeholder {
+        background: rgba(25, 27, 32, 0.9);
+    }
+
+    .wd-tier-row .wd-hex-wrap.wd-hex-slot-option .wd-hex {
+        background: rgba(50, 52, 58, 0.35);
+        filter: brightness(0.7);
+    }
+
+    .wd-tier-row .wd-hex-wrap.wd-hex-slot-option .wd-hex-placeholder {
+        background: rgba(50, 52, 58, 0.35);
+        filter: brightness(0.7);
+    }
+
+    .wd-tier-row .wd-hex-wrap.selected::before {
+        content: '';
+        position: absolute;
+        left: -5px;
+        right: -5px;
+        top: -5px;
+        bottom: -5px;
+        background: var(--accent);
+        clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+        z-index: 0;
+        box-shadow: 0 0 12px rgba(201, 162, 39, 0.9);
+    }
+
+    .wd-tier-row .wd-hex-wrap.selected .wd-hex {
+        box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.95) inset;
+        filter: brightness(1);
+    }
+
+    .wd-overclock-section {
+        flex: 0 0 auto;
+        min-height: 100px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 0.6rem 0.75rem;
+        gap: 1.2rem;
+    }
+
+    /* 加点推荐按钮 */
+    .wd-rec-btn-wrap {
+        flex-shrink: 0;
+        padding: 0.4rem 0.75rem;
+    }
+
+    .wd-rec-btn {
+        display: block;
+        width: 100%;
+        padding: 0.6rem 1rem;
+        background: var(--accent);
+        color: #1a1d23;
+        border: none;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        font-weight: bold;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        transition: filter 0.15s, transform 0.1s;
+    }
+
+    .wd-rec-btn:hover {
+        filter: brightness(1.15);
+        transform: translateY(-1px);
+    }
+
+    .wd-rec-btn:active {
+        transform: translateY(0);
+    }
+
+    .wd-overclock-hex-wrap {
+        flex-shrink: 0;
+        position: relative;
+        width: 110px;
+        height: 110px;
+        --oc-color: #6bcf7b;
+        cursor: pointer;
+        transition: transform 0.15s;
+    }
+
+    .wd-overclock-hex-wrap:hover {
+        transform: scale(1.05);
+    }
+
+    .wd-overclock-hex-wrap::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--oc-color);
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        z-index: 0;
+        opacity: 0.92;
+    }
+
+    .wd-overclock-hex-wrap.oc-selected::before {
+        inset: -4px;
+        filter: drop-shadow(0 0 8px var(--oc-color));
+    }
+
+    .wd-overclock-hex {
+        position: relative;
+        z-index: 1;
+        width: calc(100% - 12px);
+        height: calc(100% - 12px);
+        margin: 6px;
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .wd-overclock-hex img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-overclock-desc {
+        flex: 1;
+        min-width: 0;
+        font-size: 1.25rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+    }
+
+    .wd-oc-drawer {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+        background: transparent;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .wd-oc-drawer.open {
+        max-height: 600px;
+        overflow-y: auto;
+    }
+
+    .wd-oc-drawer-inner {
+        padding: 0.5rem 0.75rem 0.6rem;
+    }
+
+    .wd-oc-type-row {
+        margin-bottom: 0.45rem;
+    }
+
+    .wd-oc-type-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-bottom: 0.25rem;
+        padding-left: 2px;
+    }
+
+    .wd-oc-type-label.oc-type-clean { color: #6bcf7b; }
+    .wd-oc-type-label.oc-type-balanced { color: #d4a843; }
+    .wd-oc-type-label.oc-type-unstable { color: #e06c75; }
+
+    .wd-oc-type-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .wd-oc-drawer-wrap {
+        position: relative;
+        width: 64px;
+        height: 64px;
+        flex-shrink: 0;
+        --oc-color: #6bcf7b;
+        cursor: pointer;
+        transition: transform 0.12s;
+    }
+
+    .wd-oc-drawer-wrap:hover {
+        transform: scale(1.1);
+    }
+
+    .wd-oc-drawer-wrap::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--oc-color);
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        z-index: 0;
+        opacity: 0.92;
+    }
+
+    .wd-oc-drawer-wrap.selected::before {
+        inset: -3px;
+        filter: drop-shadow(0 0 6px var(--oc-color));
+    }
+
+    .wd-oc-drawer-hex {
+        position: relative;
+        z-index: 1;
+        width: calc(100% - 10px);
+        height: calc(100% - 10px);
+        margin: 5px;
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .wd-oc-drawer-hex img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-overclock-hex-wrap.oc-type-clean,
+    .wd-oc-drawer-wrap.oc-type-clean { --oc-color: #6bcf7b; }
+    .wd-overclock-hex-wrap.oc-type-balanced,
+    .wd-oc-drawer-wrap.oc-type-balanced { --oc-color: #d4a843; }
+    .wd-overclock-hex-wrap.oc-type-unstable,
+    .wd-oc-drawer-wrap.oc-type-unstable { --oc-color: #e06c75; }
+
+    .wd-attr .wd-attr-textonly {
+        padding: 0.2rem 0.4rem 0.25rem 0;
+        font-size: 0.9rem;
+    }
+
+    .wd-attr .wd-attr-textonly.textonly-positive {
+        color: #6bcf7b;
+    }
+
+    .wd-attr .wd-attr-textonly.textonly-negative {
+        color: #e06c75;
+    }
+
+    .wd-name {
+        text-align: center;
+        font-size: 1.35rem;
+        margin: 0 0 0.5rem;
+        color: var(--accent);
+        flex-shrink: 0;
+    }
+
+    .wd-pic-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 140px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wd-pic-wrap img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    .wd-info-btn {
+        position: absolute;
+        left: 8px;
+        bottom: 8px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #1a1d23;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wd-info-btn:hover {
+        filter: brightness(1.1);
+    }
+
+    .wd-desc {
+        position: absolute;
+        left: 8px;
+        bottom: 44px;
+        max-width: 320px;
+        padding: 0.6rem 0.85rem;
+        background: rgba(50, 50, 55, 0.3);
+        border-radius: 6px;
+        font-size: 1rem;
+        color: var(--text);
+        display: none;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        line-height: 1.5;
+    }
+
+    .wd-desc.visible {
+        display: block;
+    }
+
+    .wd-attr {
+        position: absolute;
+        right: 1rem;
+        bottom: 1rem;
+        min-width: 280px;
+        max-width: 420px;
+        padding: 0.6rem 0.9rem;
+        background: rgba(0, 0, 0, 0.85);
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        z-index: 10;
+    }
+
+    .wd-attr table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+
+    .wd-attr td {
+        padding: 0.25rem 0.4rem;
+        vertical-align: middle;
+    }
+
+    .wd-attr .wd-attr-name {
+        color: var(--text-muted);
+        text-align: left;
+    }
+
+    .wd-attr .wd-attr-delta {
+        text-align: center;
+        min-width: 3em;
+    }
+
+    .wd-attr .wd-attr-delta.delta-positive {
+        color: #6bcf7b;
+    }
+
+    .wd-attr .wd-attr-delta.delta-negative {
+        color: #e06c75;
+    }
+
+    .wd-attr .wd-attr-val {
+        color: var(--text);
+        text-align: right;
+    }
+
+    .wd-attr tr.highlight {
+        background: rgba(201, 162, 39, 0.25);
+    }
+
+    .wd-hex {
+        width: auto;
+        height: 100%;
+        max-width: 100%;
+        aspect-ratio: 72/50;
+        clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.15s;
+    }
+
+    .wd-hex:hover {
+        transform: scale(1.1);
+    }
+
+    .wd-hex img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-hex-placeholder-inner {
+        display: block;
+        width: 100%;
+        padding-bottom: 69.44%;
+    }
+
+    .wd-tooltip {
+        position: fixed;
+        z-index: 400;
+        max-width: 320px;
+        padding: 0.6rem 0.8rem;
+        background: #000;
+        border: 1px solid var(--accent);
+        border-radius: 8px;
+        pointer-events: none;
+        font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        color: var(--text);
+    }
+
+    .wd-tt-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .wd-tt-icon {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border-radius: 6px;
+        background: #fff;
+        padding: 0;
+    }
+
+    .wd-tt-titles {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .wd-tt-name {
+        font-size: 1.1rem;
+        line-height: 1.25;
+        color: #f3d34a;
+        font-weight: 700;
+    }
+
+    .wd-tt-prop {
+        font-size: 0.8rem;
+        line-height: 1.2;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    .wd-tt-oc-block {
+        display: inline-block;
+        margin-top: 2px;
+        padding: 4px 8px 6px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .wd-tt-oc-block .wd-tt-name {
+        color: #f8f1d8;
+    }
+
+    .wd-tt-oc-block .wd-tt-prop {
+        color: #f8f1d8;
+        margin-top: 2px;
+    }
+
+    .wd-tt-oc-block-clean {
+        background: rgba(49, 126, 54, 0.92);
+    }
+
+    .wd-tt-oc-block-balanced {
+        background: rgba(128, 98, 33, 0.92);
+    }
+
+    .wd-tt-oc-block-unstable {
+        background: rgba(129, 46, 46, 0.92);
+    }
+
+    .wd-tt-desc {
+        font-size: 0.9rem;
+        color: var(--text);
+        margin-top: 6px;
+        line-height: 1.35;
+    }
+
+    .wd-tt-entry {
+        font-size: 0.8rem;
+        color: #f3ddbf;
+        margin-top: 6px;
+        line-height: 1.3;
+        background: rgba(90, 58, 24, 0.9);
+        padding: 4px 8px;
+        border-radius: 6px;
+    }
+
+    .wd-tt-effects {
+        margin-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding-top: 6px;
+    }
+
+    .wd-tt-effect-line {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        line-height: 1.45;
+    }
+
+    .wd-tt-traits {
+        margin-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding-top: 6px;
+    }
+
+    .wd-tt-trait {
+        font-size: 0.85rem;
+        line-height: 1.5;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .wd-tt-trait-positive {
+        color: #6bcf7b;
+    }
+
+    .wd-tt-trait-negative {
+        color: #e06c75;
+    }
+
+    /* ===== 响应式适配 ===== */
+    /* 高分辨率 / 4K 大屏 */
+    @media (min-width: 2560px) {
+        .wd-tier-row {
+            height: min(90px, 9vh);
+        }
+
+        .wd-tier-header {
+            padding: 0.55rem 1rem;
+            font-size: 1.3rem;
+        }
+
+        .wd-overclock-hex-wrap {
+            width: 110px;
+            height: 110px;
+        }
+
+        .wd-overclock-desc {
+            font-size: 1.5rem;
+        }
+
+        .wd-name {
+            font-size: 2rem;
+        }
+
+        .wd-attr {
+            min-width: 380px;
+            max-width: 560px;
+        }
+
+        .wd-attr table {
+            font-size: 1.15rem;
+        }
+
+        .wd-attr td {
+            padding: 0.4rem 0.55rem;
+        }
+
+        .wd-tooltip {
+            max-width: 440px;
+            font-size: 1.1rem;
+        }
+
+        .wd-tt-icon {
+            width: 54px;
+            height: 54px;
+        }
+
+        .wd-rec-btn {
+            font-size: 1.2rem;
+            padding: 0.8rem 1.4rem;
+        }
+
+        .wd-info-btn {
+            width: 42px;
+            height: 42px;
+            font-size: 1.3rem;
+        }
+
+        .wd-desc {
+            font-size: 1.2rem;
+            max-width: 440px;
+        }
+
+        .wd-oc-drawer-wrap {
+            width: 84px;
+            height: 84px;
+        }
+
+        .wd-oc-type-label {
+            font-size: 1rem;
+        }
+    }
+
+    @media (min-width: 3200px) {
+        .wd-tier-row {
+            height: min(110px, 10vh);
+        }
+
+        .wd-tier-header {
+            padding: 0.7rem 1.2rem;
+            font-size: 1.5rem;
+        }
+
+        .wd-overclock-hex-wrap {
+            width: 130px;
+            height: 130px;
+        }
+
+        .wd-overclock-desc {
+            font-size: 1.7rem;
+        }
+
+        .wd-name {
+            font-size: 2.4rem;
+        }
+
+        .wd-attr {
+            min-width: 440px;
+            max-width: 660px;
+        }
+
+        .wd-attr table {
+            font-size: 1.3rem;
+        }
+
+        .wd-tooltip {
+            max-width: 520px;
+            font-size: 1.25rem;
+        }
+
+        .wd-rec-btn {
+            font-size: 1.35rem;
+        }
+    }
+
+    /* 中等屏幕 (平板横屏 / 小桌面) */
+    @media (max-width: 1024px) {
+        .wd-left {
+            flex: 1 1 50%;
+            min-width: 260px;
+            padding: 0.75rem;
+        }
+
+        .wd-right {
+            flex: 0 0 50%;
+            max-width: none;
+        }
+
+        .wd-attr {
+            min-width: 220px;
+            max-width: 320px;
+            font-size: 0.85rem;
+        }
+
+        .wd-attr table {
+            font-size: 0.85rem;
+        }
+
+        .wd-overclock-hex-wrap {
+            width: 64px;
+            height: 64px;
+        }
+
+        .wd-overclock-desc {
+            font-size: 0.95rem;
+        }
+    }
+
+    /* 小屏幕 (平板竖屏 / 大手机横屏) */
+    @media (max-width: 768px) {
+        body.page-weapon-detail {
+            overflow: auto;
+            height: auto;
+        }
+
+        body.page-weapon-detail main {
+            overflow: auto;
+            height: auto;
+        }
+
+        .wd-layout {
+            flex-direction: column;
+            height: auto;
+            overflow: visible;
+        }
+
+        .wd-left {
+            flex: 0 0 auto;
+            min-width: 0;
+            min-height: 300px;
+            max-height: 45vh;
+        }
+
+        .wd-right {
+            flex: 0 0 auto;
+            max-width: none;
+            min-width: 0;
+            box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .wd-right-inner {
+            height: auto;
+        }
+
+        .wd-tier-section {
+            flex: 0 0 auto;
+            min-height: 200px;
+        }
+
+        .wd-tier-grid {
+            min-height: 180px;
+        }
+
+        .wd-overclock-section {
+            min-height: 60px;
+            padding: 0.5rem;
+        }
+
+        .wd-overclock-hex-wrap {
+            width: 56px;
+            height: 56px;
+        }
+
+        .wd-overclock-desc {
+            font-size: 0.9rem;
+        }
+
+        .wd-attr {
+            position: relative;
+            right: auto;
+            bottom: auto;
+            min-width: 0;
+            max-width: 100%;
+            margin: 0.5rem 0;
+        }
+
+        .wd-desc {
+            max-width: 90%;
+        }
+    }
+
+    /* 手机竖屏 */
+    @media (max-width: 480px) {
+        .wd-name {
+            font-size: 1.15rem;
+        }
+
+        .wd-left {
+            padding: 0.5rem;
+            min-height: 220px;
+            max-height: 35vh;
+        }
+
+        .wd-overclock-section {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .wd-overclock-hex-wrap {
+            width: 48px;
+            height: 48px;
+        }
+
+        .wd-overclock-desc {
+            font-size: 0.85rem;
+        }
+
+        .wd-desc {
+            font-size: 0.9rem;
+        }
+
+        .wd-attr table {
+            font-size: 0.8rem;
+        }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="wd-layout">
+    <div class="wd-left">
+        <h1 class="wd-name">{{ weapon.name_cn }}</h1>
+        <div class="wd-pic-wrap">
+            {% if weapon.picture_url %}
+            <img src="{{ asset_url('weapons', weapon.picture_url) }}" alt="{{ weapon.name_cn }}" id="wd-weapon-pic">
+            {% elif weapon.image_url %}
+            <img src="{{ asset_url('weapons', weapon.image_url) }}" alt="{{ weapon.name_cn }}" id="wd-weapon-pic">
+            {% endif %}
+            <button type="button" class="wd-info-btn" id="wd-info-btn" aria-label="描述">ℹ</button>
+            <div class="wd-desc" id="wd-desc">{{ weapon.description or '暂无描述' }}</div>
+        </div>
+        <div class="wd-attr" id="wd-attr">
+            <table>
+                <tbody id="wd-attr-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="wd-right">
+        <div class="wd-right-inner">
+            <div class="wd-tier-section">
+                <div class="wd-tier-header">改装项目</div>
+                <div class="wd-tier-grid" id="wd-tier-grid-wrap">
+                    <div class="wd-tier-first-col-bg" id="wd-tier-first-col-bg" aria-hidden="true"></div>
+                    <div class="wd-tier-grid-inner" id="wd-tier-grid"></div>
+                </div>
+            </div>
+            <div class="wd-overclock-section">
+                <div class="wd-overclock-hex-wrap" id="wd-overclock-trigger">
+                    <div class="wd-overclock-hex" id="wd-overclock-hex"></div>
+                </div>
+                <div class="wd-overclock-desc" id="wd-overclock-desc"></div>
+            </div>
+            <div class="wd-oc-drawer" id="wd-oc-drawer">
+                <div class="wd-oc-drawer-inner" id="wd-oc-drawer-inner"></div>
+            </div>
+            {% if recommendations %}
+            <div class="wd-rec-btn-wrap">
+                <a class="wd-rec-btn"
+                    href="{{ url_for('weapon.recommendation_list', weapon_id=weapon.id) }}">查看加点推荐
+                    ({{ recommendations|length }})</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="wd-tooltip" id="wd-tooltip" style="display:none;"></div>
+
+
+<script>
+    (function () {
+        var ICONS_BASE = {{ (request.url_root + 'assets/' + ICONS_CATEGORY + '/') | tojson
+    }};
+    var OVERCLOCKS_BASE = {{ (request.url_root + 'assets/' + OVERCLOCKS_CATEGORY + '/') | tojson }};
+    var baseAttributes = {{ (weapon.base_attributes or { }) | tojson }};
+    var tiersData = {{ tiers_json | tojson }};
+    var overclocksData = {{ overclocks_json | tojson }};
+
+    var state = { selected: {}, overclockId: null };
+    var tooltipEl = document.getElementById('wd-tooltip');
+    var tierGridEl = document.getElementById('wd-tier-grid');
+    var attrTbody = document.getElementById('wd-attr-tbody');
+    var overclockHexEl = document.getElementById('wd-overclock-hex');
+    var overclockDescEl = document.getElementById('wd-overclock-desc');
+    var overclockTrigger = document.getElementById('wd-overclock-trigger');
+    var ocDrawer = document.getElementById('wd-oc-drawer');
+    var ocDrawerInner = document.getElementById('wd-oc-drawer-inner');
+    var hoverOptionEffects = null;
+
+    function isLowerBetter(attrName) {
+        var base = baseAttributes[attrName];
+        if (base && typeof base === 'object' && base.lowerIsBetter) return true;
+        for (var tier = 1; tier <= 5; tier++) {
+            var opts = tiersData[String(tier)] || [];
+            for (var j = 0; j < opts.length; j++) {
+                var effs = opts[j].effect || [];
+                for (var e = 0; e < effs.length; e++) {
+                    if ((effs[e].attr || effs[e].attribute) === attrName && effs[e].lowerIsBetter) return true;
+                }
+            }
+        }
+        for (var k = 0; k < overclocksData.length; k++) {
+            var effs = overclocksData[k].effect || [];
+            for (var e = 0; e < effs.length; e++) {
+                if ((effs[e].attr || effs[e].attribute) === attrName && effs[e].lowerIsBetter) return true;
+            }
+        }
+        return false;
+    }
+
+    function applyEffects(baseAttrs, effects) {
+        var attrs = {};
+        if (baseAttrs && typeof baseAttrs === 'object') {
+            for (var k in baseAttrs) {
+                var v = baseAttrs[k];
+                if (v && typeof v === 'object' && ('value' in v)) attrs[k] = { type: v.type || 'float', value: Number(v.value) };
+                else attrs[k] = { type: 'float', value: Number(v) || 0 };
+            }
+        }
+        if (!effects || !Array.isArray(effects)) return attrs;
+        for (var i = 0; i < effects.length; i++) {
+            var e = effects[i];
+            if (!e || e.textOnly) continue;
+            var attrName = e.attr || e.attribute;
+            if (e.op === 'add') {
+                if (!attrName) continue;
+                var fromVal = (e.fromValue !== undefined) ? Number(e.fromValue) : undefined;
+                var toVal = (e.value !== undefined) ? Number(e.value) : undefined;
+                if (fromVal === undefined && toVal === undefined) continue;
+                if (!attrs[attrName]) {
+                    var initVal = (fromVal !== undefined) ? fromVal : 0;
+                    attrs[attrName] = { type: e.dataType || 'float', value: initVal, baseValue: initVal };
+                }
+                if (fromVal !== undefined && toVal !== undefined) {
+                    attrs[attrName].value = (Number(attrs[attrName].value) || 0) + (toVal - fromVal);
+                } else if (toVal !== undefined) {
+                    attrs[attrName].value = toVal;
+                }
+            } else if (e.op === 'modify' && attrName && attrs[attrName]) {
+                var delta = Number(e.value) || 0;
+                if (e.change === 'decrease') delta = -delta;
+                attrs[attrName].value = (Number(attrs[attrName].value) || 0) + delta;
+            }
+        }
+        return attrs;
+    }
+
+    function collectEffects() {
+        var effects = [];
+        for (var tier = 1; tier <= 5; tier++) {
+            var optId = state.selected[tier];
+            if (!optId) continue;
+            var opts = tiersData[String(tier)];
+            if (!opts) continue;
+            for (var j = 0; j < opts.length; j++) {
+                if (opts[j].id === optId) { effects = effects.concat(opts[j].effect || []); break; }
+            }
+        }
+        if (state.overclockId) {
+            for (var k = 0; k < overclocksData.length; k++) {
+                if (overclocksData[k].id === state.overclockId) {
+                    effects = effects.concat(overclocksData[k].effect || []);
+                    break;
+                }
+            }
+        }
+        return effects;
+    }
+    function collectEffectsExcludingTier(excludeTier) {
+        var effects = [];
+        for (var tier = 1; tier <= 5; tier++) {
+            if (tier === excludeTier) continue;
+            var optId = state.selected[tier];
+            if (!optId) continue;
+            var opts = tiersData[String(tier)];
+            if (!opts) continue;
+            for (var j = 0; j < opts.length; j++) {
+                if (opts[j].id === optId) { effects = effects.concat(opts[j].effect || []); break; }
+            }
+        }
+        if (state.overclockId) {
+            for (var k = 0; k < overclocksData.length; k++) {
+                if (overclocksData[k].id === state.overclockId) {
+                    effects = effects.concat(overclocksData[k].effect || []);
+                    break;
+                }
+            }
+        }
+        return effects;
+    }
+    function collectEffectsExcludingOc() {
+        var effects = [];
+        for (var tier = 1; tier <= 5; tier++) {
+            var optId = state.selected[tier];
+            if (!optId) continue;
+            var opts = tiersData[String(tier)];
+            if (!opts) continue;
+            for (var j = 0; j < opts.length; j++) {
+                if (opts[j].id === optId) { effects = effects.concat(opts[j].effect || []); break; }
+            }
+        }
+        return effects;
+    }
+    function getSelectedOverclock() {
+        if (!state.overclockId) return null;
+        for (var k = 0; k < overclocksData.length; k++) {
+            if (overclocksData[k].id === state.overclockId) return overclocksData[k];
+        }
+        return null;
+    }
+
+    function setOverclockTypeClass(el, type) {
+        if (!el) return;
+        el.classList.remove('oc-type-clean', 'oc-type-balanced', 'oc-type-unstable');
+        var t = (type || 'clean');
+        if (t !== 'clean' && t !== 'balanced' && t !== 'unstable') t = 'clean';
+        el.classList.add('oc-type-' + t);
+    }
+    function getSelectedOptionForTier(tier) {
+        var optId = state.selected[tier];
+        if (!optId) return null;
+        var opts = tiersData[String(tier)];
+        if (!opts) return null;
+        for (var j = 0; j < opts.length; j++) {
+            if (opts[j].id === optId) return opts[j];
+        }
+        return null;
+    }
+    function collectTextOnlyLabels(effects) {
+        var labels = [];
+        if (!effects || !Array.isArray(effects)) return labels;
+        for (var i = 0; i < effects.length; i++) {
+            var e = effects[i];
+            if (e && e.textOnly) {
+                var t = (e.text != null && e.text !== '') ? e.text : (e.attr || '');
+                if (t) labels.push(t);
+            }
+        }
+        return labels;
+    }
+
+    function formatNum(v) {
+        if (v == null) return '0';
+        var n = Number(v);
+        return n === Math.floor(n) ? String(Math.round(n)) : String(Math.round(n * 100) / 100);
+    }
+    function formatAttrValue(attrs, key) {
+        if (!attrs[key]) return '';
+        var type = attrs[key].type || 'float';
+        var v = attrs[key].value;
+        return type === 'percent' ? formatNum(v) + '%' : formatNum(v);
+    }
+    function getAttrNum(attrs, key) {
+        if (!attrs[key]) return 0;
+        var v = attrs[key].value;
+        return v != null ? Number(v) : 0;
+    }
+    var _hoverOcData = null;
+    function renderAttrs(hoverOpt, hoverTier, hoverOc) {
+        if (!attrTbody) return;
+        if (hoverOpt && (hoverTier == null || hoverTier === undefined)) {
+            for (var r = 1; r <= 5; r++) {
+                var arr = tiersData[String(r)] || [];
+                for (var j = 0; j < arr.length; j++) {
+                    if (arr[j].id === hoverOpt.id) { hoverTier = r; break; }
+                }
+                if (hoverTier != null) break;
+            }
+        }
+        _hoverOcData = hoverOc || null;
+        var effects = collectEffects();
+        var attrs = applyEffects(baseAttributes, effects);
+        if (hoverOc) {
+            var effectsNoOc = collectEffectsExcludingOc();
+            var selOc = getSelectedOverclock();
+            var currentEffects = effectsNoOc.concat(selOc ? selOc.effect || [] : []);
+            var previewEffects = effectsNoOc.concat(hoverOc.effect || []);
+            var currentAttrs = applyEffects(baseAttributes, currentEffects);
+            var previewAttrs = applyEffects(baseAttributes, previewEffects);
+            var isSameOc = selOc && selOc.id === hoverOc.id;
+            var attrsNoOc = applyEffects(baseAttributes, effectsNoOc);
+            var displayAttrs = isSameOc ? currentAttrs : previewAttrs;
+            var compareAttrs = isSameOc ? attrsNoOc : currentAttrs;
+            var allKeys = {};
+            for (var k in displayAttrs) allKeys[k] = true;
+            for (var k in compareAttrs) allKeys[k] = true;
+            var keys = Object.keys(allKeys);
+            attrTbody.innerHTML = '';
+            for (var i = 0; i < keys.length; i++) {
+                var key = keys[i];
+                var displayVal = formatAttrValue(displayAttrs, key);
+                if (!displayAttrs[key] && compareAttrs[key]) displayVal = '\u2014';
+                var numDisplay = getAttrNum(displayAttrs, key);
+                var numCompare;
+                if (compareAttrs[key]) {
+                    numCompare = getAttrNum(compareAttrs, key);
+                } else if (displayAttrs[key] && displayAttrs[key].baseValue !== undefined) {
+                    numCompare = displayAttrs[key].baseValue;
+                } else {
+                    numCompare = getAttrNum(compareAttrs, key);
+                }
+                var deltaNum = numDisplay - numCompare;
+                var deltaCellClass = '';
+                var deltaText = '';
+                var highlight = false;
+                if (deltaNum > 0) {
+                    deltaText = '+' + formatNum(deltaNum);
+                    deltaCellClass = isLowerBetter(key) ? 'delta-negative' : 'delta-positive';
+                    highlight = true;
+                } else if (deltaNum < 0) {
+                    deltaText = formatNum(deltaNum);
+                    deltaCellClass = isLowerBetter(key) ? 'delta-positive' : 'delta-negative';
+                    highlight = true;
+                }
+                var row = document.createElement('tr');
+                if (highlight) row.classList.add('highlight');
+                row.innerHTML = '<td class="wd-attr-name">' + esc(key) + '</td><td class="wd-attr-delta ' + deltaCellClass + '">' + esc(deltaText) + '</td><td class="wd-attr-val">' + esc(displayVal) + '</td>';
+                attrTbody.appendChild(row);
+            }
+            var textOnlyPreview = collectTextOnlyLabels(previewEffects);
+            var textOnlyCurrent = collectTextOnlyLabels(currentEffects);
+            for (var n = 0; n < textOnlyPreview.length; n++) {
+                var tr = document.createElement('tr');
+                tr.innerHTML = '<td colspan="3" class="wd-attr-textonly textonly-positive">+' + esc(textOnlyPreview[n]) + '</td>';
+                attrTbody.appendChild(tr);
+            }
+            if (!isSameOc) {
+                for (var n = 0; n < textOnlyCurrent.length; n++) {
+                    if (textOnlyPreview.indexOf(textOnlyCurrent[n]) >= 0) continue;
+                    var tr = document.createElement('tr');
+                    tr.innerHTML = '<td colspan="3" class="wd-attr-textonly textonly-negative">-' + esc(textOnlyCurrent[n]) + '</td>';
+                    attrTbody.appendChild(tr);
+                }
+            }
+            return;
+        }
+        if (!hoverOpt || hoverTier == null) {
+            attrTbody.innerHTML = '';
+            var keys = Object.keys(attrs);
+            for (var i = 0; i < keys.length; i++) {
+                var key = keys[i];
+                var row = document.createElement('tr');
+                row.innerHTML = '<td class="wd-attr-name">' + esc(key) + '</td><td class="wd-attr-delta"></td><td class="wd-attr-val">' + esc(formatAttrValue(attrs, key)) + '</td>';
+                attrTbody.appendChild(row);
+            }
+            var textOnlyLabels = collectTextOnlyLabels(effects);
+            for (var n = 0; n < textOnlyLabels.length; n++) {
+                var tr = document.createElement('tr');
+                tr.innerHTML = '<td colspan="3" class="wd-attr-textonly textonly-positive">+' + esc(textOnlyLabels[n]) + '</td>';
+                attrTbody.appendChild(tr);
+            }
+            return;
+        }
+        var effectsExcl = collectEffectsExcludingTier(hoverTier);
+        var selectedOpt = getSelectedOptionForTier(hoverTier);
+        var currentEffects = effectsExcl.concat(selectedOpt && selectedOpt.effect ? selectedOpt.effect : []);
+        var previewEffects = effectsExcl.concat(hoverOpt.effect || []);
+        var attrsWithoutTier = applyEffects(baseAttributes, effectsExcl);
+        var currentAttrs = applyEffects(baseAttributes, currentEffects);
+        var previewAttrs = applyEffects(baseAttributes, previewEffects);
+        var isSameOption = selectedOpt && selectedOpt.id === hoverOpt.id;
+        var displayAttrs = isSameOption ? currentAttrs : previewAttrs;
+        var compareAttrs = isSameOption ? attrsWithoutTier : currentAttrs;
+        var allKeys = {};
+        var keys = Object.keys(attrs);
+        for (var k in displayAttrs) allKeys[k] = true;
+        for (var k in compareAttrs) allKeys[k] = true;
+        var keys = Object.keys(allKeys);
+        attrTbody.innerHTML = '';
+        for (var i = 0; i < keys.length; i++) {
+            var key = keys[i];
+            var displayVal = formatAttrValue(displayAttrs, key);
+            if (!displayAttrs[key] && compareAttrs[key]) displayVal = '—';
+            var numDisplay = getAttrNum(displayAttrs, key);
+            var numCompare;
+            if (compareAttrs[key]) {
+                numCompare = getAttrNum(compareAttrs, key);
+            } else if (displayAttrs[key] && displayAttrs[key].baseValue !== undefined) {
+                numCompare = displayAttrs[key].baseValue;
+            } else {
+                numCompare = getAttrNum(compareAttrs, key);
+            }
+            var deltaNum = numDisplay - numCompare;
+            var deltaCellClass = '';
+            var deltaText = '';
+            var highlight = false;
+            if (deltaNum > 0) {
+                deltaText = '+' + formatNum(deltaNum);
+                deltaCellClass = isLowerBetter(key) ? 'delta-negative' : 'delta-positive';
+                highlight = true;
+            } else if (deltaNum < 0) {
+                deltaText = formatNum(deltaNum);
+                deltaCellClass = isLowerBetter(key) ? 'delta-positive' : 'delta-negative';
+                highlight = true;
+            }
+            var row = document.createElement('tr');
+            if (highlight) row.classList.add('highlight');
+            row.innerHTML = '<td class="wd-attr-name">' + esc(key) + '</td><td class="wd-attr-delta ' + deltaCellClass + '">' + esc(deltaText) + '</td><td class="wd-attr-val">' + esc(displayVal) + '</td>';
+            attrTbody.appendChild(row);
+        }
+        var textOnlyPreview = collectTextOnlyLabels(previewEffects);
+        var textOnlyCurrent = collectTextOnlyLabels(currentEffects);
+        for (var n = 0; n < textOnlyPreview.length; n++) {
+            var tr = document.createElement('tr');
+            tr.innerHTML = '<td colspan="3" class="wd-attr-textonly textonly-positive">+' + esc(textOnlyPreview[n]) + '</td>';
+            attrTbody.appendChild(tr);
+        }
+        for (var n = 0; n < textOnlyCurrent.length; n++) {
+            if (textOnlyPreview.indexOf(textOnlyCurrent[n]) >= 0) continue;
+            var tr = document.createElement('tr');
+            tr.innerHTML = '<td colspan="3" class="wd-attr-textonly textonly-negative">-' + esc(textOnlyCurrent[n]) + '</td>';
+            attrTbody.appendChild(tr);
+        }
+    }
+
+    function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+    function showTierTooltip(opt, x, y) {
+        var name = (opt.name_cn || '').trim();
+        var iconStem = (opt.icon_stem || '').trim();
+        var desc = (opt.description || '').trim();
+        var entryDesc = (opt.entry_description || '').trim();
+        var iconSrc = ICONS_BASE + (opt.icon_url || '');
+        tooltipEl.innerHTML =
+            '<div class="wd-tt-head">' +
+            '<img class="wd-tt-icon" src="' + esc(iconSrc) + '" alt="">' +
+            '<div class="wd-tt-titles">' +
+            '<div class="wd-tt-name">' + esc(name) + '</div>' +
+            (iconStem ? '<div class="wd-tt-prop">' + esc(iconStem) + '</div>' : '') +
+            '</div></div>' +
+            (desc ? '<div class="wd-tt-desc">' + esc(desc) + '</div>' : '') +
+            (entryDesc ? '<div class="wd-tt-entry">' + esc(entryDesc) + '</div>' : '');
+        tooltipEl.style.display = 'block';
+        tooltipEl.style.left = (x + 12) + 'px';
+        tooltipEl.style.top = y + 'px';
+    }
+    function showOverclockTooltip(name, description, x, y) {
+        tooltipEl.innerHTML =
+            '<div class="wd-tt-head">' +
+            '<div class="wd-tt-titles"><div class="wd-tt-name">' + esc(name) + '</div></div></div>' +
+            (description ? '<div class="wd-tt-desc">' + esc(description) + '</div>' : '');
+        tooltipEl.style.display = 'block';
+        tooltipEl.style.left = (x + 12) + 'px';
+        tooltipEl.style.top = y + 'px';
+    }
+    function showTooltip(text, x, y) {
+        tooltipEl.innerHTML = (text + '').split('\n').map(function (line) { return esc(line); }).join('<br>');
+        tooltipEl.style.display = 'block';
+        tooltipEl.style.left = (x + 12) + 'px';
+        tooltipEl.style.top = y + 'px';
+    }
+    function hideTooltip() { tooltipEl.style.display = 'none'; }
+
+    function buildTierGrid() {
+        if (!tierGridEl) return;
+        tierGridEl.innerHTML = '';
+        for (var row = 1; row <= 5; row++) {
+            var opts = tiersData[String(row)] || [];
+            var selectedId = state.selected[row];
+            var selectedOpt = null;
+            for (var s = 0; s < opts.length; s++) { if (opts[s].id === selectedId) { selectedOpt = opts[s]; break; } }
+            var rowDiv = document.createElement('div');
+            rowDiv.className = 'wd-tier-row';
+            var selWrap = document.createElement('div');
+            selWrap.className = 'wd-hex-wrap wd-hex-slot-selected' + (selectedOpt ? ' selected' : '');
+            selWrap.dataset.tier = row;
+            selWrap.dataset.slot = 'selected';
+            var selCell = document.createElement('div');
+            selCell.className = 'wd-hex' + (selectedOpt ? '' : ' wd-hex-placeholder');
+            if (selectedOpt) {
+                var img = document.createElement('img');
+                img.src = ICONS_BASE + (selectedOpt.icon_url || '');
+                img.alt = selectedOpt.name_cn || '';
+                selCell.appendChild(img);
+            } else {
+                var inner = document.createElement('span');
+                inner.className = 'wd-hex-placeholder-inner';
+                selCell.appendChild(inner);
+            }
+            selWrap.appendChild(selCell);
+            selWrap.addEventListener('click', (function (tier) {
+                return function () {
+                    state.selected[tier] = null;
+                    buildTierGrid();
+                    renderAttrs();
+                };
+            })(row));
+            rowDiv.appendChild(selWrap);
+            for (var col = 0; col < opts.length; col++) {
+                var opt = opts[col];
+                var wrap = document.createElement('div');
+                wrap.className = 'wd-hex-wrap wd-hex-slot-option' + (selectedId === opt.id ? ' selected' : '');
+                wrap.dataset.tier = row;
+                wrap.dataset.optionId = opt.id;
+                var cell = document.createElement('div');
+                cell.className = 'wd-hex';
+                var im = document.createElement('img');
+                im.src = ICONS_BASE + (opt.icon_url || '');
+                im.alt = opt.name_cn || '';
+                cell.appendChild(im);
+                wrap.appendChild(cell);
+                wrap.addEventListener('mouseenter', (function (o, tier) {
+                    return function (e) {
+                        showTierTooltip(o, e.clientX, e.clientY);
+                        renderAttrs(o, tier);
+                    };
+                })(opt, row));
+                wrap.addEventListener('mouseleave', function () { hideTooltip(); renderAttrs(); });
+                wrap.addEventListener('click', (function (tier, optId) {
+                    return function () {
+                        state.selected[tier] = state.selected[tier] === optId ? null : optId;
+                        buildTierGrid();
+                        renderAttrs();
+                    };
+                })(row, opt.id));
+                rowDiv.appendChild(wrap);
+            }
+            tierGridEl.appendChild(rowDiv);
+        }
+        var firstColBg = document.getElementById('wd-tier-first-col-bg');
+        if (firstColBg && tierGridEl.firstElementChild) {
+            var firstWrap = tierGridEl.firstElementChild.firstElementChild;
+            if (firstWrap && firstWrap.classList.contains('wd-hex-wrap')) {
+                var gridWrap = document.getElementById('wd-tier-grid-wrap');
+                var setBgWidth = function () {
+                    if (firstWrap.offsetWidth) {
+                        var wrapRect = firstWrap.getBoundingClientRect();
+                        var parentRect = gridWrap.getBoundingClientRect();
+                        var rightEdge = wrapRect.right - parentRect.left;
+                        firstColBg.style.width = (rightEdge + 2) + 'px';
+                    }
+                };
+                setBgWidth();
+                requestAnimationFrame(setBgWidth);
+            }
+        }
+    }
+
+    function formatEffectValueByType(value, dataType) {
+        var n = Number(value);
+        if (!isFinite(n)) n = 0;
+        return formatNum(n) + (dataType === 'percent' ? '%' : '');
+    }
+    function normalizeOverclockType(type) {
+        var t = (type || 'clean');
+        if (t !== 'clean' && t !== 'balanced' && t !== 'unstable') t = 'clean';
+        return t;
+    }
+    function formatOverclockEffectLines(oc) {
+        var eff = oc.effect || [];
+        if (eff.length === 0) return [];
+        var lines = [];
+        for (var i = 0; i < eff.length; i++) {
+            var e = eff[i];
+            if (!e || e.textOnly) continue;
+            var name = e.attr || e.attribute || '?';
+            var dataType = e.dataType === 'percent' ? 'percent' : 'float';
+            if (e.op === 'modify') {
+                var d = Number(e.value) || 0;
+                if (e.change === 'decrease') d = -d;
+                lines.push(name + ' ' + (d >= 0 ? '+' : '') + formatEffectValueByType(d, dataType));
+            } else if (e.op === 'add') {
+                var hasToValue = e.value !== undefined && e.value !== null && e.value !== '';
+                if (!hasToValue) continue;
+                var fromVal = (e.fromValue !== undefined && e.fromValue !== null && e.fromValue !== '') ? e.fromValue : 0;
+                lines.push(name + ' ' + formatEffectValueByType(fromVal, dataType) + '-->' + formatEffectValueByType(e.value, dataType));
+            } else {
+                if (e.value === undefined || e.value === null || e.value === '') continue;
+                lines.push(name + ' ' + formatEffectValueByType(e.value, dataType));
+            }
+        }
+        return lines;
+    }
+    var overclockTypeLabels = { 'clean': '无暇超频模组', 'balanced': '均衡超频模组', 'unstable': '不稳定超频模组' };
+    function showOverclockTooltipFull(oc, x, y) {
+        var name = oc.name_cn || '';
+        var ocType = normalizeOverclockType(oc.overclock_type);
+        var typeLabel = overclockTypeLabels[ocType] || '';
+        var desc = oc.description || '';
+        var effectLines = formatOverclockEffectLines(oc);
+        var traits = oc.traits || [];
+        var blockClass = 'wd-tt-oc-block wd-tt-oc-block-' + ocType;
+        var titleBlock = '';
+        if (name || typeLabel) {
+            titleBlock = '<div class="' + blockClass + '">' + (name ? '<div class="wd-tt-name">' + esc(name) + '</div>' : '') + (typeLabel ? '<div class="wd-tt-prop">' + esc(typeLabel) + '</div>' : '') + '</div>';
+        }
+        var html = '<div class="wd-tt-head"><div class="wd-tt-titles">' + titleBlock + '</div></div>';
+        if (desc) html += '<div class="wd-tt-desc">' + esc(desc) + '</div>';
+        if (traits.length > 0) {
+            html += '<div class="wd-tt-traits">';
+            for (var t = 0; t < traits.length; t++) {
+                var cls = traits[t].positive ? 'wd-tt-trait-positive' : 'wd-tt-trait-negative';
+                var arrow = traits[t].positive ? '▲' : '▼';
+                html += '<div class="wd-tt-trait ' + cls + '">' + arrow + ' ' + esc(traits[t].text || '') + '</div>';
+            }
+            html += '</div>';
+        }
+        if (effectLines.length > 0) {
+            html += '<div class="wd-tt-effects">';
+            for (var li = 0; li < effectLines.length; li++) {
+                html += '<div class="wd-tt-effect-line">' + esc(effectLines[li]) + '</div>';
+            }
+            html += '</div>';
+        }
+        tooltipEl.innerHTML = html;
+        tooltipEl.style.display = 'block';
+        tooltipEl.style.left = (x + 12) + 'px';
+        tooltipEl.style.top = y + 'px';
+    }
+    function updateOverclockUI() {
+        var selOc = null;
+        if (state.overclockId) {
+            for (var i = 0; i < overclocksData.length; i++) {
+                if (overclocksData[i].id === state.overclockId) { selOc = overclocksData[i]; break; }
+            }
+        }
+        overclockHexEl.innerHTML = '';
+        var wrapEl = document.getElementById('wd-overclock-trigger');
+        if (selOc) {
+            setOverclockTypeClass(wrapEl, selOc.overclock_type);
+            var si = document.createElement('img');
+            si.src = OVERCLOCKS_BASE + (selOc.icon_url || '');
+            si.alt = selOc.name_cn || '';
+            overclockHexEl.appendChild(si);
+            wrapEl.classList.add('oc-selected');
+        } else {
+            setOverclockTypeClass(wrapEl, 'clean');
+            wrapEl.classList.remove('oc-selected');
+        }
+        if (overclocksData.length === 0) {
+            overclockDescEl.innerHTML = '无超频';
+        } else if (selOc) {
+            var descHtml = '<div style="font-weight:bold;color:var(--text);">' + esc(selOc.name_cn || '') + '</div>';
+            if (selOc.description) descHtml += '<div style="margin-top:2px;">' + esc(selOc.description) + '</div>';
+            var tr = selOc.traits || [];
+            if (tr.length > 0) {
+                descHtml += '<div style="margin-top:4px;">';
+                for (var ti = 0; ti < tr.length; ti++) {
+                    var tcls = tr[ti].positive ? 'color:#6bcf7b' : 'color:#e06c75';
+                    var tarr = tr[ti].positive ? '▲' : '▼';
+                    descHtml += '<div style="' + tcls + ';font-size:0.9em;">' + tarr + ' ' + esc(tr[ti].text || '') + '</div>';
+                }
+                descHtml += '</div>';
+            }
+            overclockDescEl.innerHTML = descHtml;
+        } else {
+            overclockDescEl.innerHTML = '点击左侧六边形选择超频模组';
+        }
+    }
+    var ocTypeOrder = ['clean', 'balanced', 'unstable'];
+    var ocTypeNames = { clean: '无暇超频模组', balanced: '均衡超频模组', unstable: '不稳定超频模组' };
+
+    function buildOcDrawer() {
+        if (overclocksData.length === 0) return;
+        ocDrawerInner.innerHTML = '';
+        var groups = {};
+        for (var j = 0; j < overclocksData.length; j++) {
+            var t = overclocksData[j].overclock_type || 'clean';
+            if (!groups[t]) groups[t] = [];
+            groups[t].push(overclocksData[j]);
+        }
+        for (var ti = 0; ti < ocTypeOrder.length; ti++) {
+            var type = ocTypeOrder[ti];
+            var list = groups[type];
+            if (!list || list.length === 0) continue;
+            var section = document.createElement('div');
+            section.className = 'wd-oc-type-row';
+            var label = document.createElement('div');
+            label.className = 'wd-oc-type-label oc-type-' + type;
+            label.textContent = ocTypeNames[type] || type;
+            section.appendChild(label);
+            var grid = document.createElement('div');
+            grid.className = 'wd-oc-type-grid';
+            for (var k = 0; k < list.length; k++) {
+                var oc = list[k];
+                var wrap = document.createElement('div');
+                wrap.className = 'wd-oc-drawer-wrap' + (state.overclockId === oc.id ? ' selected' : '');
+                setOverclockTypeClass(wrap, oc.overclock_type);
+                wrap.dataset.overclockId = oc.id;
+                var hex = document.createElement('div');
+                hex.className = 'wd-oc-drawer-hex';
+                var img = document.createElement('img');
+                img.src = OVERCLOCKS_BASE + (oc.icon_url || '');
+                img.alt = oc.name_cn || '';
+                hex.appendChild(img);
+                wrap.appendChild(hex);
+                wrap.addEventListener('mouseenter', (function (o) {
+                    return function (e) {
+                        showOverclockTooltipFull(o, e.clientX, e.clientY);
+                        renderAttrs(null, null, o);
+                    };
+                })(oc));
+                wrap.addEventListener('mouseleave', function () {
+                    hideTooltip();
+                    renderAttrs();
+                });
+                wrap.addEventListener('click', (function (id) {
+                    return function () {
+                        state.overclockId = (state.overclockId === id) ? null : id;
+                        updateOverclockUI();
+                        renderAttrs();
+                        ocDrawer.classList.remove('open');
+                        buildOcDrawer();
+                    };
+                })(oc.id));
+                grid.appendChild(wrap);
+            }
+            section.appendChild(grid);
+            ocDrawerInner.appendChild(section);
+        }
+    }
+
+    function toggleOcDrawer() {
+        if (overclocksData.length === 0) return;
+        var isOpen = ocDrawer.classList.contains('open');
+        if (isOpen) {
+            ocDrawer.classList.remove('open');
+        } else {
+            buildOcDrawer();
+            ocDrawer.classList.add('open');
+        }
+    }
+
+    document.getElementById('wd-info-btn').addEventListener('click', function () {
+        document.getElementById('wd-desc').classList.toggle('visible');
+    });
+
+    if (overclockTrigger) {
+        overclockTrigger.addEventListener('click', function () { toggleOcDrawer(); });
+    }
+
+    buildTierGrid();
+    updateOverclockUI();
+    renderAttrs();
+}) ();
+</script>
+{% endblock %}

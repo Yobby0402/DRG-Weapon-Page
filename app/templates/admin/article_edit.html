@@ -1,0 +1,53 @@
+{% extends "admin/base.html" %}
+{% if article %}
+{% set page_title = "编辑武器文章" %}
+{% else %}
+{% set page_title = "新建武器文章" %}
+{% endif %}
+{% block title %}{{ page_title }} - 管理{% endblock %}
+{% block content %}
+<h1>{{ page_title }}</h1>
+<p>
+    <a href="{{ url_for('admin.article_list') }}" class="btn btn-sm">返回文章列表</a>
+    {% if recommendation %}
+    <a href="{{ url_for('admin.recommendation_edit', rec_id=recommendation.id) }}" class="btn btn-sm">返回推荐编辑</a>
+    {% endif %}
+</p>
+
+<form method="post" class="card">
+    {% if article %}
+    <p><strong>武器：</strong>{{ article.weapon.name_cn }}{% if article.weapon.dwarf_class %} ({{ article.weapon.dwarf_class.name_cn }}){% endif %}</p>
+    {% if article.recommendations.count() %}
+    <p class="muted">当前有 {{ article.recommendations.count() }} 条推荐引用此文章。</p>
+    {% endif %}
+    {% else %}
+    <label for="weapon_id">武器</label>
+    <select name="weapon_id" id="weapon_id" required style="max-width:420px;">
+        <option value="">— 请选择 —</option>
+        {% for w in weapons %}
+        <option value="{{ w.id }}" {% if selected_weapon_id == w.id %}selected{% endif %}>
+            {{ w.name_cn }}{% if w.dwarf_class %} ({{ w.dwarf_class.name_cn }}){% endif %}
+        </option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    {% if recommendation %}
+    <input type="hidden" name="rec_id" value="{{ recommendation.id }}">
+    <p class="muted" style="margin-top:0.4rem;">保存后会自动关联到推荐：{{ recommendation.title }}</p>
+    {% endif %}
+
+    <label for="title">文章标题</label>
+    <input type="text" name="title" id="title" value="{{ article.title if article else '' }}" maxlength="128" required style="max-width:520px;">
+
+    <label for="order">排序（数字，越小越靠前）</label>
+    <input type="number" name="order" id="order" value="{{ article.order if article else 0 }}" style="max-width:120px;">
+
+    <label for="content">文章内容（Markdown）</label>
+    <textarea name="content" id="content" rows="16" style="max-width:900px;" required>{{ article.content if article else '' }}</textarea>
+
+    <p style="margin-top:1rem;">
+        <button type="submit">保存</button>
+    </p>
+</form>
+{% endblock %}

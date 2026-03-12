@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+{% block title %}词条管理 - 管理{% endblock %}
+{% block content %}
+<h1>词条管理</h1>
+<p>词条名称与 <strong>assets/{{ ICONS_CATEGORY }}</strong> 下图标文件名（不含扩展名）一致，选择图标时即对应词条。在此编辑词条的专属描述，前台展示加点项时会优先显示词条描述。</p>
+<form action="{{ url_for('admin.entry_scan') }}" method="post" style="margin-bottom:1rem;">
+    <button type="submit" class="btn">从图标扫描词条</button>
+</form>
+<p class="muted">点击「从图标扫描词条」后，会为 assets/{{ ICONS_CATEGORY }} 下每个图标文件创建一个词条（名称为文件名去掉扩展名），已存在的不会重复创建。</p>
+
+<table class="card" style="width:100%; border-collapse:collapse;">
+    <thead>
+        <tr style="text-align:left; border-bottom:1px solid #444;">
+            <th style="padding:0.5rem;">词条名称</th>
+            <th style="padding:0.5rem;">图标</th>
+            <th style="padding:0.5rem;">描述预览</th>
+            <th style="padding:0.5rem;">操作</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for e in entries %}
+        <tr style="border-bottom:1px solid #333;">
+            <td style="padding:0.5rem;"><strong>{{ e.name }}</strong></td>
+            <td style="padding:0.5rem;">
+                {% set fn = e.icon_filename or (e.name ~ '.png') %}
+                <img src="{{ url_for('serve_assets', category=ICONS_CATEGORY, filename=fn) }}" alt="" style="width:32px;height:32px;object-fit:contain;" onerror="this.style.display='none'">
+            </td>
+            <td style="padding:0.5rem; max-width:300px; overflow:hidden; text-overflow:ellipsis;">{{ (e.description or '')[:80] }}{% if e.description and e.description|length > 80 %}…{% endif %}</td>
+            <td style="padding:0.5rem;"><a href="{{ url_for('admin.entry_edit', entry_id=e.id) }}" class="btn btn-sm">编辑描述</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% if not entries %}<p class="muted">暂无词条，请先执行「从图标扫描词条」或将图标放入 assets/{{ ICONS_CATEGORY }} 后扫描。</p>{% endif %}
+{% endblock %}

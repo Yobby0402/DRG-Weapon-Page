@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% block title %}加点推荐 - 管理{% endblock %}
+{% block content %}
+<h1>加点推荐</h1>
+<p>
+    <a href="{{ url_for('admin.recommendation_new') }}" class="btn">+ 新建推荐</a>
+    <a href="{{ url_for('admin.article_list') }}" class="btn btn-sm">管理武器文章</a>
+    <a href="{{ url_for('admin.taxonomy_list') }}" class="btn btn-sm">任务/标签管理</a>
+</p>
+<div class="card">
+    <ul style="list-style:none; padding:0; margin:0;">
+        {% for rec in recommendations %}
+        <li style="margin:0.5rem 0; padding:0.5rem 0; border-bottom:1px solid #333;">
+            <strong>{{ rec.title }}</strong>
+            {% if rec.weapon %}
+            — {{ rec.weapon.name_cn }}{% if rec.weapon.dwarf_class %} ({{ rec.weapon.dwarf_class.name_cn }}){% endif %}
+            {% endif %}
+            {% if rec.article %}
+            <br><span class="muted">文章：{{ rec.article.title }}</span>
+            {% endif %}
+            <br>
+            <a href="{{ url_for('weapon.recommendation_article', weapon_id=rec.weapon_id, rec_id=rec.id) }}" class="btn btn-sm" style="margin-top:0.25rem;">查看</a>
+            <a href="{{ url_for('admin.recommendation_edit', rec_id=rec.id) }}" class="btn btn-sm" style="margin-top:0.25rem;">编辑</a>
+        </li>
+        {% endfor %}
+        {% if not recommendations %}
+        <li style="color:var(--muted);">暂无推荐，请先新建。</li>
+        {% endif %}
+    </ul>
+</div>
+{% endblock %}

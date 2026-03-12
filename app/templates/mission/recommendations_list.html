@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}
+  {% if mission_type %}{{ mission_type.name_cn }}{% endif %}
+  {% if tag %}{{ tag.name_cn }}{% endif %}
+  - 加点推荐
+{% endblock %}
+{% block content %}
+<p>
+    <a href="{{ url_for('mission.mission_index') }}">← 任务/标签</a>
+    {% if mission_type %} · {{ mission_type.name_cn }}{% endif %}
+    {% if tag %} · 标签: {{ tag.name_cn }}{% endif %}
+</p>
+<h1>{% if mission_type %}{{ mission_type.name_cn }}{% endif %}{% if tag %}{{ tag.name_cn }}{% endif %} 推荐加点</h1>
+<p>以下按兵种列出多种推荐，每种武器可能有多套方案供选择。</p>
+{% for dwarf_class, weapons_with_recs in classes_with_recommendations %}
+<section class="card" style="margin-bottom: 1.5rem;">
+    <h2>{{ dwarf_class.name_cn }}</h2>
+    {% if not weapons_with_recs %}
+    <p style="color: var(--text-muted);">该兵种暂无符合条件的推荐</p>
+    {% else %}
+    {% for weapon, recs in weapons_with_recs %}
+    <div style="margin-bottom: 1rem;">
+        <strong>{{ weapon.name_cn }}</strong>
+        <ul style="margin: 0.25rem 0 0 1rem;">
+            {% for rec in recs %}
+            <li>
+                <a href="{{ url_for('weapon.recommendation_article', weapon_id=weapon.id, rec_id=rec.id) }}">{{ rec.title }}</a>
+                — {{ rec.short_description or '' }}
+                {% for t in rec.tags %}<span class="tag">{{ t.name_cn }}</span>{% endfor %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endfor %}
+    {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

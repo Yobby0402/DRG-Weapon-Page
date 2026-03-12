@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% block title %}新建加点推荐 - 管理{% endblock %}
+{% block content %}
+<h1>新建加点推荐</h1>
+<p>选择武器后将创建一条空推荐并进入编辑页。文章请在推荐编辑页中关联或新建。</p>
+<form method="post" class="card" style="max-width:400px;">
+    <label for="weapon_id">武器</label>
+    <select name="weapon_id" id="weapon_id" required>
+        <option value="">— 请选择 —</option>
+        {% for w in weapons %}
+        <option value="{{ w.id }}">{{ w.name_cn }}{% if w.dwarf_class %} ({{ w.dwarf_class.name_cn }}){% endif %}</option>
+        {% endfor %}
+    </select>
+    <p style="margin-top:1rem;">
+        <button type="submit">创建并编辑</button>
+        <a href="{{ url_for('admin.recommendation_list') }}" class="btn" style="margin-left:0.5rem;">取消</a>
+    </p>
+</form>
+{% endblock %}
