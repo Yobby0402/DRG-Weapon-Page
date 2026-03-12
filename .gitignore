@@ -13,10 +13,11 @@ env/
 !.env.example
 
 # Local runtime data
-instance/
+instance/*
 *.db
 *.sqlite
 *.sqlite3
+!instance/drg.db
 
 # IDE/editor
 .idea/
