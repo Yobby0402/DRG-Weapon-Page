@@ -112,13 +112,13 @@
 {% endblock %}
 {% block content %}
 <div class="rec-page">
-    <a class="rec-back" href="{{ url_for('weapon.weapon_detail', weapon_id=weapon.id) }}">&larr; 返回武器详情</a>
+    <a class="rec-back" href="{{ page_url('weapon.weapon_detail', weapon_id=weapon.id) }}">&larr; 返回武器详情</a>
     <h1 class="rec-page-title">{{ weapon.name_cn }}</h1>
     <p class="rec-page-sub">共 {{ recommendations|length }} 套加点推荐</p>
 
     {% if recommendations %}
         {% for rec in recommendations %}
-        <a class="rec-card" href="{{ url_for('weapon.recommendation_article', weapon_id=weapon.id, rec_id=rec.id) }}">
+        <a class="rec-card" href="{{ page_url('weapon.recommendation_article', weapon_id=weapon.id, rec_id=rec.id) }}">
             <span class="rec-code">{{ rec._build_code }}</span>
             <div class="rec-info">
                 <div class="rec-title">{{ rec.title or '未命名推荐' }}</div>

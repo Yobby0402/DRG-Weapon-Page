@@ -18,6 +18,7 @@ instance/*
 *.sqlite
 *.sqlite3
 !instance/drg.db
+deploy_bundle/
 
 # IDE/editor
 .idea/

@@ -1,110 +1,1139 @@
 {% extends "admin/base.html" %}
-{% block title %}编辑推荐：{{ recommendation.title }} - 管理{% endblock %}
+{% block title %}统一编辑：{{ recommendation.title }} - 管理{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rec-edit-form {
+        padding: 1rem;
+    }
+
+    .rec-edit-meta {
+        margin-bottom: 0.8rem;
+    }
+
+    .rec-edit-layout {
+        display: grid;
+        grid-template-columns: minmax(620px, 1fr) minmax(420px, 0.9fr);
+        gap: 1rem;
+        align-items: start;
+    }
+
+    .rec-pane {
+        background: rgba(0, 0, 0, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 8px;
+        padding: 0.9rem;
+        margin-bottom: 1rem;
+    }
+
+    .rec-pane h2 {
+        margin: 0 0 0.6rem;
+        color: var(--accent);
+        font-size: 1.05rem;
+    }
+
+    .rec-edit-right {
+        position: sticky;
+        top: 1rem;
+        align-self: start;
+    }
+
+    .rec-tier-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.35rem 0.55rem;
+        background: var(--accent);
+        color: #1a1d23;
+        font-weight: 700;
+        border-radius: 6px;
+        margin-bottom: 0.5rem;
+    }
+
+    .rec-tier-build-code {
+        letter-spacing: 0.12em;
+    }
+
+    .rec-tier-grid-wrap {
+        position: relative;
+        padding: 0.25rem 0.35rem;
+    }
+
+    .rec-tier-first-col-bg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        background: rgba(25, 27, 32, 0.88);
+        border-radius: 6px;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .rec-tier-grid {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.42rem;
+    }
+
+    .rec-tier-row {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-height: 56px;
+    }
+
+    .rec-tier-hex-wrap {
+        position: relative;
+        width: 72px;
+        height: 50px;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .rec-tier-hex-wrap::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+        background: rgba(60, 62, 68, 0.55);
+        transition: box-shadow 0.16s, background 0.16s, transform 0.16s;
+    }
+
+    .rec-tier-hex-wrap:hover::before {
+        background: rgba(88, 90, 98, 0.76);
+    }
+
+    .rec-tier-hex-wrap.is-selected::before {
+        background: rgba(201, 162, 39, 0.95);
+        box-shadow: 0 0 12px rgba(201, 162, 39, 0.78);
+    }
+
+    .rec-tier-hex {
+        position: absolute;
+        left: 3px;
+        right: 3px;
+        top: 3px;
+        bottom: 3px;
+        clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+        background: rgba(18, 20, 24, 0.92);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .rec-tier-hex img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .rec-tier-placeholder {
+        font-size: 0.75rem;
+        color: rgba(232, 230, 227, 0.54);
+    }
+
+    .rec-tier-hex-selected {
+        margin-right: 0.3rem;
+    }
+
+    .rec-tier-hex-selected::before {
+        background: rgba(25, 27, 32, 0.94);
+    }
+
+    .rec-tier-hex-selected.is-selected::before {
+        background: rgba(201, 162, 39, 0.95);
+    }
+
+    .rec-tier-help {
+        margin: 0.45rem 0 0;
+        font-size: 0.86rem;
+    }
+
+    .rec-oc-title {
+        margin-top: 0.85rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    .rec-oc-grid {
+        margin-top: 0.45rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+        gap: 0.45rem;
+    }
+
+    .rec-oc-item {
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 7px;
+        background: rgba(23, 25, 30, 0.62);
+        color: var(--text);
+        padding: 0.4rem 0.35rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.3rem;
+        cursor: pointer;
+    }
+
+    .rec-oc-item:hover {
+        border-color: rgba(201, 162, 39, 0.6);
+    }
+
+    .rec-oc-item.is-selected {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px rgba(201, 162, 39, 0.72) inset;
+        background: rgba(201, 162, 39, 0.12);
+    }
+
+    .rec-oc-item.is-selected.oc-type-clean {
+        box-shadow: 0 0 0 1px rgba(107, 207, 123, 0.78) inset;
+    }
+
+    .rec-oc-item.is-selected.oc-type-balanced {
+        box-shadow: 0 0 0 1px rgba(212, 168, 67, 0.82) inset;
+    }
+
+    .rec-oc-item.is-selected.oc-type-unstable {
+        box-shadow: 0 0 0 1px rgba(224, 108, 117, 0.82) inset;
+    }
+
+    .rec-oc-hex {
+        position: relative;
+        width: 64px;
+        height: 64px;
+        flex-shrink: 0;
+        --oc-color: #6bcf7b;
+    }
+
+    .rec-oc-hex::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--oc-color);
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        opacity: 0.9;
+        z-index: 0;
+    }
+
+    .rec-oc-hex-inner {
+        position: absolute;
+        left: 5px;
+        right: 5px;
+        top: 5px;
+        bottom: 5px;
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        background: rgba(17, 19, 24, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        z-index: 1;
+    }
+
+    .rec-oc-hex-inner img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .rec-oc-name {
+        font-size: 0.82rem;
+        line-height: 1.2;
+        text-align: center;
+        min-height: 1.95rem;
+    }
+
+    .rec-oc-none .rec-oc-hex::before {
+        background: rgba(120, 124, 133, 0.62);
+    }
+
+    .rec-oc-none-text {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: rgba(232, 230, 227, 0.6);
+        line-height: 1;
+    }
+
+    .rec-oc-desc {
+        margin-top: 0.45rem;
+        font-size: 0.88rem;
+        color: var(--muted);
+        line-height: 1.4;
+    }
+
+    .tier-reason-group {
+        border: 1px solid transparent;
+        border-radius: 6px;
+        padding: 0.35rem 0.4rem 0.45rem;
+        margin-bottom: 0.45rem;
+        transition: border-color 0.16s, background 0.16s;
+    }
+
+    .tier-reason-group.is-focused {
+        border-color: rgba(201, 162, 39, 0.72);
+        background: rgba(201, 162, 39, 0.14);
+    }
+
+    .tier-reason-group label {
+        margin-top: 0;
+    }
+
+    .rec-reason {
+        max-width: 100%;
+    }
+
+    .rec-checkboxes label {
+        display: inline-block;
+        margin-right: 1rem;
+        margin-top: 0.25rem;
+    }
+
+    .rec-inline-input {
+        display: flex;
+        gap: 0.4rem;
+        margin-top: 0.4rem;
+        max-width: 420px;
+    }
+
+    .rec-inline-input input[type=text] {
+        flex: 1;
+        max-width: none;
+    }
+
+    #article_editor_title,
+    #article_editor_content {
+        max-width: 100%;
+    }
+
+    #article_editor_content {
+        min-height: 420px;
+    }
+
+    .md-editor {
+        margin-top: 0.25rem;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 8px;
+        overflow: hidden;
+        background: rgba(18, 20, 24, 0.4);
+    }
+
+    .md-editor-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.45rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(0, 0, 0, 0.2);
+    }
+
+    .md-editor-toolbar .md-mode-btn {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 5px;
+        padding: 0.2rem 0.45rem;
+        font-size: 0.8rem;
+        cursor: pointer;
+    }
+
+    .md-editor-toolbar .md-mode-btn.active {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: rgba(201, 162, 39, 0.12);
+    }
+
+    .md-editor-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 220px;
+    }
+
+    .md-editor.mode-edit .md-editor-body {
+        grid-template-columns: 1fr;
+    }
+
+    .md-editor.mode-preview .md-editor-body {
+        grid-template-columns: 1fr;
+    }
+
+    .md-editor.mode-edit .md-preview-pane {
+        display: none;
+    }
+
+    .md-editor.mode-preview .md-input-pane {
+        display: none;
+    }
+
+    .md-input-pane {
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        min-width: 0;
+    }
+
+    .md-editor.mode-edit .md-input-pane,
+    .md-editor.mode-preview .md-input-pane {
+        border-right: 0;
+    }
+
+    .md-editor textarea {
+        width: 100%;
+        max-width: none;
+        min-height: 220px;
+        border: 0;
+        border-radius: 0;
+        margin: 0;
+        background: rgba(22, 24, 30, 0.96);
+        color: var(--text);
+        resize: vertical;
+    }
+
+    .md-preview-pane {
+        min-width: 0;
+        overflow: auto;
+        background: rgba(10, 12, 15, 0.6);
+        padding: 0.6rem 0.75rem;
+    }
+
+    .md-preview-loading {
+        color: var(--muted);
+        font-size: 0.86rem;
+    }
+
+    .markdown-body {
+        font-size: 0.93rem;
+        line-height: 1.6;
+        color: var(--text);
+        word-break: break-word;
+    }
+
+    .markdown-body h1,
+    .markdown-body h2,
+    .markdown-body h3,
+    .markdown-body h4 {
+        color: var(--accent);
+        margin: 0.6rem 0 0.35rem;
+        line-height: 1.35;
+    }
+
+    .markdown-body p {
+        margin: 0.3rem 0;
+    }
+
+    .markdown-body ul,
+    .markdown-body ol {
+        margin: 0.35rem 0;
+        padding-left: 1.25rem;
+    }
+
+    .markdown-body code {
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 4px;
+        padding: 0.05rem 0.28rem;
+        font-family: Consolas, "Courier New", monospace;
+    }
+
+    .markdown-body pre {
+        margin: 0.45rem 0;
+        padding: 0.55rem 0.65rem;
+        background: rgba(0, 0, 0, 0.45);
+        border-radius: 6px;
+        overflow: auto;
+    }
+
+    .markdown-body pre code {
+        background: transparent;
+        padding: 0;
+    }
+
+    .markdown-body blockquote {
+        margin: 0.45rem 0;
+        padding: 0.25rem 0.65rem;
+        border-left: 3px solid rgba(201, 162, 39, 0.7);
+        color: #d6d6d6;
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    .rec-actions {
+        margin-top: 0.8rem;
+    }
+
+    .rec-tooltip {
+        position: fixed;
+        z-index: 1200;
+        max-width: 340px;
+        padding: 0.55rem 0.75rem;
+        background: #000;
+        border: 1px solid var(--accent);
+        border-radius: 8px;
+        color: var(--text);
+        pointer-events: none;
+        display: none;
+    }
+
+    .rec-tt-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .rec-tt-icon {
+        width: 38px;
+        height: 38px;
+        object-fit: cover;
+        border-radius: 6px;
+        background: #fff;
+        padding: 0;
+        flex-shrink: 0;
+    }
+
+    .rec-tt-name {
+        color: #f3d34a;
+        font-size: 1rem;
+        line-height: 1.2;
+        font-weight: 700;
+    }
+
+    .rec-tt-prop {
+        color: var(--muted);
+        font-size: 0.78rem;
+        margin-top: 2px;
+    }
+
+    .rec-tt-desc {
+        font-size: 0.9rem;
+        line-height: 1.35;
+        margin-top: 6px;
+    }
+
+    .rec-tt-entry {
+        font-size: 0.8rem;
+        line-height: 1.35;
+        margin-top: 6px;
+        background: rgba(90, 58, 24, 0.9);
+        border-radius: 6px;
+        padding: 4px 8px;
+        color: #f3ddbf;
+    }
+
+    @media (max-width: 1240px) {
+        .rec-edit-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .rec-edit-right {
+            position: static;
+        }
+
+        #article_editor_content {
+            min-height: 260px;
+        }
+
+        .md-editor-body {
+            grid-template-columns: 1fr;
+        }
+
+        .md-input-pane {
+            border-right: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .md-editor.mode-edit .md-input-pane,
+        .md-editor.mode-preview .md-input-pane {
+            border-bottom: 0;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1>编辑加点推荐</h1>
+<h1>统一编辑加点推荐</h1>
 <p>
     <a href="{{ url_for('weapon.recommendation_article', weapon_id=weapon.id, rec_id=recommendation.id) }}" class="btn btn-sm">查看展示页</a>
     <a href="{{ url_for('admin.recommendation_list') }}" class="btn btn-sm">返回列表</a>
 </p>
-<form method="post" class="card">
-    <p><strong>武器：</strong>{{ weapon.name_cn }}{% if weapon.dwarf_class %} ({{ weapon.dwarf_class.name_cn }}){% endif %}</p>
-    <label for="title">标题</label>
-    <input type="text" name="title" id="title" value="{{ recommendation.title or '' }}" required maxlength="128" style="max-width:400px;">
-    <label for="short_description">简短描述</label>
-    <input type="text" name="short_description" id="short_description" value="{{ recommendation.short_description or '' }}" maxlength="512" style="max-width:500px;">
-    <label for="order">排序（数字，越小越靠前）</label>
-    <input type="number" name="order" id="order" value="{{ recommendation.order or 0 }}" style="max-width:80px;">
 
-    <h2 style="margin-top:1.5rem; color:var(--accent);">加点配置（用于生成加点码如 11211）</h2>
-    {% for tier in [1,2,3,4,5] %}
-    <div style="margin:0.5rem 0;">
-        <label>第 {{ tier }} 项</label>
-        <select name="tier_{{ tier }}_option" style="max-width:280px;">
-            <option value="">— 不选 —</option>
-            {% for opt in tiers_by_tier.get(tier, []) %}
-            <option value="{{ opt.id }}" {% if selected.get(tier|string) == opt.id %}selected{% endif %}>
-                {{ opt.choice_index }}: {{ opt.name_cn or '无名称' }}
-            </option>
-            {% endfor %}
-        </select>
+<form method="post" class="card rec-edit-form">
+    <p class="rec-edit-meta"><strong>武器：</strong>{{ weapon.name_cn }}{% if weapon.dwarf_class %} ({{ weapon.dwarf_class.name_cn }}){% endif %}</p>
+
+    <div class="rec-edit-layout">
+        <div class="rec-edit-left">
+            <div class="rec-pane">
+                <h2>推荐基本信息</h2>
+                <label for="title">标题</label>
+                <input type="text" name="title" id="title" value="{{ recommendation.title or '' }}" required maxlength="128" style="max-width:460px;">
+
+                <label for="short_description">简短描述</label>
+                <input type="text" name="short_description" id="short_description" value="{{ recommendation.short_description or '' }}" maxlength="512" style="max-width:620px;">
+
+                <label for="order">排序（数字，越小越靠前）</label>
+                <input type="number" name="order" id="order" value="{{ recommendation.order or 0 }}" style="max-width:120px;">
+            </div>
+
+            <div class="rec-pane">
+                <h2>加点配置（点击图标选择，悬浮查看说明）</h2>
+                <div class="rec-tier-head">
+                    <span>改装项目</span>
+                    <span class="rec-tier-build-code" id="tier-build-code">00000</span>
+                </div>
+
+                {% for tier in [1,2,3,4,5] %}
+                <input type="hidden" name="tier_{{ tier }}_option" id="tier_{{ tier }}_option" value="{{ selected_state.get(tier|string, '') }}">
+                {% endfor %}
+
+                <div class="rec-tier-grid-wrap" id="rec-tier-grid-wrap">
+                    <div class="rec-tier-first-col-bg" id="rec-tier-first-col-bg" aria-hidden="true"></div>
+                    <div class="rec-tier-grid" id="rec-tier-grid"></div>
+                </div>
+                <p class="muted rec-tier-help">左侧第一列为当前已选；点击左侧已选可清空该层选择。</p>
+
+                <div class="rec-oc-title">超频模组（点击图标选择）</div>
+                <input type="hidden" name="overclock_id" id="overclock_id" value="{{ overclock_state or '' }}">
+                <div class="rec-oc-grid" id="rec-overclock-grid"></div>
+                <p class="rec-oc-desc" id="rec-overclock-desc">未选择超频模组</p>
+            </div>
+
+            <div class="rec-pane" id="tier-reasons-pane">
+                <h2>每项加点选择原因（Markdown）</h2>
+                <p class="muted">点击上方某一层加点后，会高亮并聚焦到对应原因输入框。</p>
+                {% for tier in [1,2,3,4,5] %}
+                <div class="tier-reason-group" id="tier-reason-group-{{ tier }}" data-tier="{{ tier }}">
+                    <label for="tier_reason_{{ tier }}">第 {{ tier }} 项原因</label>
+                    <textarea class="rec-reason" name="tier_reason_{{ tier }}" id="tier_reason_{{ tier }}" data-tier="{{ tier }}" data-md-editor="1" rows="3">{{ tier_reasons.get(tier|string, '') }}</textarea>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="rec-pane">
+                <h2>标签与适用任务</h2>
+                <p class="muted">任务类型与标签可在 <a href="{{ url_for('admin.taxonomy_list') }}" style="color:var(--accent);">任务/标签管理</a> 页面统一删除或新增。</p>
+
+                <label>标签（多选）</label>
+                <div id="tags-container" class="rec-checkboxes">
+                    {% for t in tags_all %}
+                    <label>
+                        <input type="checkbox" name="tag_ids" value="{{ t.id }}" {% if t in recommendation.tags %}checked{% endif %}> {{ t.name_cn }}
+                    </label>
+                    {% endfor %}
+                    {% if not tags_all %}<span class="muted" id="tags-empty">暂无标签</span>{% endif %}
+                </div>
+                <div class="rec-inline-input">
+                    <input type="text" id="new-tag-input" placeholder="新建标签名称">
+                    <button type="button" class="btn btn-sm" id="btn-add-tag">添加</button>
+                </div>
+
+                <label style="margin-top:0.75rem;">适用任务（多选）</label>
+                <div id="missions-container" class="rec-checkboxes">
+                    {% for m in missions_all %}
+                    <label>
+                        <input type="checkbox" name="mission_ids" value="{{ m.id }}" {% if m in recommendation.mission_types %}checked{% endif %}> {{ m.name_cn }}
+                    </label>
+                    {% endfor %}
+                    {% if not missions_all %}<span class="muted" id="missions-empty">暂无任务类型</span>{% endif %}
+                </div>
+                <div class="rec-inline-input">
+                    <input type="text" id="new-mission-input" placeholder="新建任务类型名称">
+                    <button type="button" class="btn btn-sm" id="btn-add-mission">添加</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="rec-edit-right">
+            <div class="rec-pane">
+                <h2>文章编辑器</h2>
+                <p class="muted">每个加点推荐固定维护一篇文章。保存时会自动创建或更新该推荐对应文章。</p>
+
+                {% if linked_article %}
+                <p class="muted">当前文章 ID：{{ linked_article.id }}</p>
+                {% else %}
+                <p class="muted">当前尚未创建文章，本次保存后会自动创建。</p>
+                {% endif %}
+
+                <label for="article_editor_title">文章标题</label>
+                <input type="text" id="article_editor_title" name="article_editor_title" value="{{ article_draft_title }}" maxlength="128">
+
+                <label for="article_editor_order">文章排序</label>
+                <input type="number" id="article_editor_order" name="article_editor_order" value="{{ article_draft_order }}" style="max-width:140px;">
+
+                <label for="article_editor_content">文章内容（Markdown）</label>
+                <textarea id="article_editor_content" name="article_editor_content" rows="14" data-md-editor="1" required>{{ article_draft_content }}</textarea>
+
+                {% if recommendation.article_content %}
+                <div class="card" style="border:1px solid rgba(201,162,39,0.35); margin-top:0.75rem;">
+                    <h3 style="margin-top:0; color:var(--accent);">旧字段文章（只读）</h3>
+                    <p class="muted">检测到历史字段 recommendation.article_content。展示端优先读取新文章字段。</p>
+                    <textarea rows="6" readonly>{{ recommendation.article_content }}</textarea>
+                </div>
+                {% endif %}
+            </div>
+        </div>
     </div>
-    {% endfor %}
-    <label for="overclock_id">超频模组</label>
-    <select name="overclock_id" id="overclock_id" style="max-width:280px;">
-        <option value="">— 无 —</option>
-        {% for oc in overclocks %}
-        <option value="{{ oc.id }}" {% if overclock_id == oc.id %}selected{% endif %}>{{ oc.name_cn or '无名称' }}</option>
-        {% endfor %}
-    </select>
 
-    <h2 style="margin-top:1.5rem; color:var(--accent);">每项加点选择原因（Markdown）</h2>
-    <p class="muted">分别说明第 1～5 项为何选择该加点，支持 Markdown。</p>
-    {% for tier in [1,2,3,4,5] %}
-    <label>第 {{ tier }} 项原因</label>
-    <textarea name="tier_reason_{{ tier }}" rows="3" style="max-width:600px;">{{ tier_reasons.get(tier|string, '') }}</textarea>
-    {% endfor %}
-
-    <h2 style="margin-top:1.5rem; color:var(--accent);">关联文章（独立保存）</h2>
-    <label for="article_id">文章</label>
-    <select name="article_id" id="article_id" style="max-width:460px;">
-        <option value="">— 不关联文章 —</option>
-        {% for article in weapon_articles %}
-        <option value="{{ article.id }}" {% if recommendation.article_id == article.id %}selected{% endif %}>
-            [{{ article.order or 0 }}] {{ article.title }}
-        </option>
-        {% endfor %}
-    </select>
-    {% if recommendation.article %}
-    <p class="muted">当前已关联：{{ recommendation.article.title }}</p>
-    {% endif %}
-    <p style="margin-top:0.5rem;">
-        <a href="{{ url_for('admin.article_new', weapon_id=weapon.id, rec_id=recommendation.id) }}" class="btn btn-sm">新建文章并关联到本推荐</a>
-        <a href="{{ url_for('admin.article_list', weapon_id=weapon.id) }}" class="btn btn-sm">管理该武器文章</a>
+    <p class="rec-actions">
+        <button type="submit">保存</button>
     </p>
 
-    <h2 style="margin-top:1.5rem; color:var(--accent);">旧文章字段（兼容）</h2>
-    {% if recommendation.article_content %}
-    <p class="muted">检测到旧字段文章内容，可迁移为独立文章，也可直接删除旧字段内容。</p>
-    <textarea rows="6" style="max-width:700px;" readonly>{{ recommendation.article_content }}</textarea>
-    <p style="margin-top:0.5rem;">
-        <button type="submit" class="btn btn-sm" formaction="{{ url_for('admin.recommendation_legacy_article_migrate', rec_id=recommendation.id) }}" formmethod="post" formnovalidate>迁移旧文章</button>
-        <button type="submit" class="btn btn-sm" formaction="{{ url_for('admin.recommendation_legacy_article_delete', rec_id=recommendation.id) }}" formmethod="post" formnovalidate onclick="return confirm('确认删除旧文章字段内容？');">删除旧文章</button>
-    </p>
-    {% else %}
-    <p class="muted">当前无旧字段文章内容。</p>
-    {% endif %}
-
-    <h2 style="margin-top:1.5rem; color:var(--accent);">标签与适用任务</h2>
-    <p class="muted">任务类型与标签可在 <a href="{{ url_for('admin.taxonomy_list') }}" style="color:var(--accent);">任务/标签管理</a> 页面统一删除或新增。</p>
-    <label>标签（多选）</label>
-    <div id="tags-container" style="max-width:600px;">
-        {% for t in tags_all %}
-        <label style="display:inline-block; margin-right:1rem; margin-top:0.25rem;">
-            <input type="checkbox" name="tag_ids" value="{{ t.id }}" {% if t in recommendation.tags %}checked{% endif %}> {{ t.name_cn }}
-        </label>
-        {% endfor %}
-        {% if not tags_all %}<span class="muted" id="tags-empty">暂无标签</span>{% endif %}
-    </div>
-    <div style="display:flex; gap:0.4rem; margin-top:0.4rem; max-width:400px;">
-        <input type="text" id="new-tag-input" placeholder="新建标签名称" style="flex:1;">
-        <button type="button" class="btn btn-sm" id="btn-add-tag">添加</button>
-    </div>
-
-    <label style="margin-top:0.75rem;">适用任务（多选）</label>
-    <div id="missions-container" style="max-width:600px;">
-        {% for m in missions_all %}
-        <label style="display:inline-block; margin-right:1rem; margin-top:0.25rem;">
-            <input type="checkbox" name="mission_ids" value="{{ m.id }}" {% if m in recommendation.mission_types %}checked{% endif %}> {{ m.name_cn }}
-        </label>
-        {% endfor %}
-        {% if not missions_all %}<span class="muted" id="missions-empty">暂无任务类型</span>{% endif %}
-    </div>
-    <div style="display:flex; gap:0.4rem; margin-top:0.4rem; max-width:400px;">
-        <input type="text" id="new-mission-input" placeholder="新建任务类型名称" style="flex:1;">
-        <button type="button" class="btn btn-sm" id="btn-add-mission">添加</button>
-    </div>
+    <div class="rec-tooltip" id="rec-tier-tooltip"></div>
+    <script type="application/json" id="rec-tier-editor-config">{{ {
+        "urlRoot": request.url_root,
+        "iconsCategory": ICONS_CATEGORY,
+        "overclocksCategory": OVERCLOCKS_CATEGORY,
+        "tiersData": tiers_editor_json,
+        "selectedState": selected_state,
+        "overclocksData": overclocks_editor_json,
+        "overclockId": overclock_state
+    } | tojson }}</script>
 
     <script>
+    (function () {
+        var cfgEl = document.getElementById('rec-tier-editor-config');
+        var cfg = cfgEl ? JSON.parse(cfgEl.textContent || '{}') : {};
+        var URL_ROOT = cfg.urlRoot || '/';
+        var ICONS_CATEGORY_NAME = cfg.iconsCategory || 'icons';
+        var OVERCLOCKS_CATEGORY_NAME = cfg.overclocksCategory || 'overclocks';
+        var ICONS_BASE = URL_ROOT + 'assets/' + ICONS_CATEGORY_NAME + '/';
+        var OVERCLOCKS_BASE = URL_ROOT + 'assets/' + OVERCLOCKS_CATEGORY_NAME + '/';
+        var tiersData = cfg.tiersData || {};
+        var selectedState = cfg.selectedState || {};
+        var overclocksData = cfg.overclocksData || [];
+        var overclockId = cfg.overclockId ? Number(cfg.overclockId) : null;
+
+        var gridEl = document.getElementById('rec-tier-grid');
+        var gridWrapEl = document.getElementById('rec-tier-grid-wrap');
+        var firstColBgEl = document.getElementById('rec-tier-first-col-bg');
+        var tooltipEl = document.getElementById('rec-tier-tooltip');
+        var buildCodeEl = document.getElementById('tier-build-code');
+        var overclockInputEl = document.getElementById('overclock_id');
+        var overclockGridEl = document.getElementById('rec-overclock-grid');
+        var overclockDescEl = document.getElementById('rec-overclock-desc');
+
+        function esc(s) {
+            var d = document.createElement('div');
+            d.textContent = s == null ? '' : s;
+            return d.innerHTML;
+        }
+
+        function getOpts(tier) {
+            return tiersData[String(tier)] || [];
+        }
+
+        function getSelectedOpt(tier) {
+            var opts = getOpts(tier);
+            var selectedId = Number(selectedState[String(tier)] || 0);
+            if (!selectedId) return null;
+            for (var i = 0; i < opts.length; i++) {
+                if (Number(opts[i].id) === selectedId) return opts[i];
+            }
+            return null;
+        }
+
+        function updateHiddenInput(tier, optionId) {
+            var input = document.getElementById('tier_' + tier + '_option');
+            if (!input) return;
+            input.value = optionId ? String(optionId) : '';
+        }
+
+        function updateBuildCode() {
+            var digits = [];
+            for (var tier = 1; tier <= 5; tier++) {
+                var opt = getSelectedOpt(tier);
+                digits.push(opt && opt.choice_index ? String(opt.choice_index) : '0');
+            }
+            if (buildCodeEl) buildCodeEl.textContent = digits.join('');
+        }
+
+        function moveTooltip(x, y) {
+            if (!tooltipEl || tooltipEl.style.display === 'none') return;
+            var left = x + 12;
+            var top = y + 8;
+            var maxLeft = window.innerWidth - tooltipEl.offsetWidth - 8;
+            var maxTop = window.innerHeight - tooltipEl.offsetHeight - 8;
+            tooltipEl.style.left = Math.max(8, Math.min(left, maxLeft)) + 'px';
+            tooltipEl.style.top = Math.max(8, Math.min(top, maxTop)) + 'px';
+        }
+
+        function showTooltip(opt, x, y) {
+            if (!tooltipEl || !opt) return;
+            var iconSrc = opt.icon_url ? (ICONS_BASE + opt.icon_url) : '';
+            var headIcon = iconSrc ? '<img class="rec-tt-icon" src="' + esc(iconSrc) + '" alt="">' : '';
+            tooltipEl.innerHTML =
+                '<div class="rec-tt-head">' +
+                    headIcon +
+                    '<div>' +
+                        '<div class="rec-tt-name">' + esc(opt.name_cn || '未命名') + '</div>' +
+                        (opt.icon_stem ? '<div class="rec-tt-prop">' + esc(opt.icon_stem) + '</div>' : '') +
+                    '</div>' +
+                '</div>' +
+                (opt.description ? '<div class="rec-tt-desc">' + esc(opt.description) + '</div>' : '') +
+                (opt.entry_description ? '<div class="rec-tt-entry">' + esc(opt.entry_description) + '</div>' : '');
+            tooltipEl.style.display = 'block';
+            moveTooltip(x, y);
+        }
+
+        function normalizeOcType(value) {
+            return (value === 'clean' || value === 'balanced' || value === 'unstable') ? value : 'clean';
+        }
+
+        function findOverclockById(targetId) {
+            if (!targetId) return null;
+            for (var i = 0; i < overclocksData.length; i++) {
+                if (Number(overclocksData[i].id) === Number(targetId)) return overclocksData[i];
+            }
+            return null;
+        }
+
+        function showOverclockTooltip(oc, x, y) {
+            if (!tooltipEl || !oc) return;
+            var iconHtml = oc.icon_url ? '<img class="rec-tt-icon" src="' + esc(OVERCLOCKS_BASE + oc.icon_url) + '" alt="">' : '';
+            var typeText = oc.overclock_type_label || '';
+            tooltipEl.innerHTML =
+                '<div class="rec-tt-head">' +
+                    iconHtml +
+                    '<div>' +
+                        '<div class="rec-tt-name">' + esc(oc.name_cn || '未命名超频') + '</div>' +
+                        (typeText ? '<div class="rec-tt-prop">' + esc(typeText) + '</div>' : '') +
+                    '</div>' +
+                '</div>' +
+                (oc.description ? '<div class="rec-tt-desc">' + esc(oc.description) + '</div>' : '');
+            tooltipEl.style.display = 'block';
+            moveTooltip(x, y);
+        }
+
+        function hideTooltip() {
+            if (tooltipEl) tooltipEl.style.display = 'none';
+        }
+
+        function clearReasonFocus() {
+            var groups = document.querySelectorAll('.tier-reason-group');
+            for (var i = 0; i < groups.length; i++) {
+                groups[i].classList.remove('is-focused');
+            }
+        }
+
+        function focusReasonInput(tier) {
+            clearReasonFocus();
+            var group = document.getElementById('tier-reason-group-' + tier);
+            if (!group) return;
+            group.classList.add('is-focused');
+            group.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            var ta = document.getElementById('tier_reason_' + tier);
+            if (ta) ta.focus({ preventScroll: true });
+        }
+
+        function createHexInner(opt) {
+            var hex = document.createElement('div');
+            hex.className = 'rec-tier-hex';
+            if (opt && opt.icon_url) {
+                var img = document.createElement('img');
+                img.src = ICONS_BASE + opt.icon_url;
+                img.alt = opt.name_cn || '';
+                hex.appendChild(img);
+            } else {
+                var span = document.createElement('span');
+                span.className = 'rec-tier-placeholder';
+                span.textContent = '空';
+                hex.appendChild(span);
+            }
+            return hex;
+        }
+
+        function setSelection(tier, optionId) {
+            if (optionId) {
+                selectedState[String(tier)] = Number(optionId);
+            } else {
+                delete selectedState[String(tier)];
+            }
+            updateHiddenInput(tier, optionId ? Number(optionId) : null);
+            buildTierGrid();
+            focusReasonInput(tier);
+        }
+
+        function buildTierGrid() {
+            if (!gridEl) return;
+            gridEl.innerHTML = '';
+
+            for (var tier = 1; tier <= 5; tier++) {
+                var row = document.createElement('div');
+                row.className = 'rec-tier-row';
+                row.dataset.tier = String(tier);
+
+                var selectedOpt = getSelectedOpt(tier);
+                var selectedBtn = document.createElement('button');
+                selectedBtn.type = 'button';
+                selectedBtn.className = 'rec-tier-hex-wrap rec-tier-hex-selected' + (selectedOpt ? ' is-selected' : '');
+                selectedBtn.title = selectedOpt ? '点击清空第 ' + tier + ' 项选择' : '第 ' + tier + ' 项未选择';
+                selectedBtn.appendChild(createHexInner(selectedOpt));
+                selectedBtn.addEventListener('click', (function (t, hasSel) {
+                    return function () {
+                        if (hasSel) {
+                            setSelection(t, null);
+                        } else {
+                            focusReasonInput(t);
+                        }
+                    };
+                })(tier, !!selectedOpt));
+                if (selectedOpt) {
+                    selectedBtn.addEventListener('mouseenter', (function (opt) {
+                        return function (evt) { showTooltip(opt, evt.clientX, evt.clientY); };
+                    })(selectedOpt));
+                    selectedBtn.addEventListener('mousemove', function (evt) { moveTooltip(evt.clientX, evt.clientY); });
+                    selectedBtn.addEventListener('mouseleave', hideTooltip);
+                }
+                row.appendChild(selectedBtn);
+
+                var opts = getOpts(tier);
+                for (var i = 0; i < opts.length; i++) {
+                    var opt = opts[i];
+                    var optionBtn = document.createElement('button');
+                    optionBtn.type = 'button';
+                    var isSelected = selectedOpt && Number(selectedOpt.id) === Number(opt.id);
+                    optionBtn.className = 'rec-tier-hex-wrap rec-tier-hex-option' + (isSelected ? ' is-selected' : '');
+                    optionBtn.title = '第 ' + tier + ' 项：' + (opt.name_cn || '未命名');
+                    optionBtn.appendChild(createHexInner(opt));
+                    optionBtn.addEventListener('click', (function (t, id) {
+                        return function () { setSelection(t, id); };
+                    })(tier, opt.id));
+                    optionBtn.addEventListener('mouseenter', (function (o) {
+                        return function (evt) { showTooltip(o, evt.clientX, evt.clientY); };
+                    })(opt));
+                    optionBtn.addEventListener('mousemove', function (evt) { moveTooltip(evt.clientX, evt.clientY); });
+                    optionBtn.addEventListener('mouseleave', hideTooltip);
+                    row.appendChild(optionBtn);
+                }
+
+                row.addEventListener('click', (function (t) {
+                    return function (evt) {
+                        if (evt.target === row) focusReasonInput(t);
+                    };
+                })(tier));
+                gridEl.appendChild(row);
+            }
+
+            updateBuildCode();
+            if (firstColBgEl && gridWrapEl && gridEl.firstElementChild && gridEl.firstElementChild.firstElementChild) {
+                var firstCell = gridEl.firstElementChild.firstElementChild;
+                var wrapRect = gridWrapEl.getBoundingClientRect();
+                var cellRect = firstCell.getBoundingClientRect();
+                firstColBgEl.style.width = Math.max(0, (cellRect.right - wrapRect.left) + 4) + 'px';
+            }
+        }
+
+        function updateOverclockInput() {
+            if (!overclockInputEl) return;
+            overclockInputEl.value = overclockId ? String(overclockId) : '';
+        }
+
+        function updateOverclockDescription() {
+            if (!overclockDescEl) return;
+            var current = findOverclockById(overclockId);
+            if (!current) {
+                overclockDescEl.textContent = '未选择超频模组';
+                return;
+            }
+            var typeLabel = current.overclock_type_label ? (' [' + current.overclock_type_label + ']') : '';
+            overclockDescEl.textContent = (current.name_cn || '未命名超频') + typeLabel + (current.description ? ('：' + current.description) : '');
+        }
+
+        function buildOverclockGrid() {
+            if (!overclockGridEl) return;
+            overclockGridEl.innerHTML = '';
+
+            var noneBtn = document.createElement('button');
+            noneBtn.type = 'button';
+            noneBtn.className = 'rec-oc-item rec-oc-none' + (!overclockId ? ' is-selected' : '');
+            noneBtn.innerHTML =
+                '<div class="rec-oc-hex"><div class="rec-oc-hex-inner"><span class="rec-oc-none-text">×</span></div></div>' +
+                '<div class="rec-oc-name">不选择</div>';
+            noneBtn.addEventListener('click', function () {
+                overclockId = null;
+                updateOverclockInput();
+                updateOverclockDescription();
+                buildOverclockGrid();
+            });
+            overclockGridEl.appendChild(noneBtn);
+
+            for (var i = 0; i < overclocksData.length; i++) {
+                var oc = overclocksData[i];
+                var ocType = normalizeOcType(oc.overclock_type);
+                var isSelected = Number(overclockId || 0) === Number(oc.id);
+                var item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'rec-oc-item oc-type-' + ocType + (isSelected ? ' is-selected' : '');
+
+                var hex = document.createElement('div');
+                hex.className = 'rec-oc-hex';
+                if (ocType === 'balanced') {
+                    hex.style.setProperty('--oc-color', '#d4a843');
+                } else if (ocType === 'unstable') {
+                    hex.style.setProperty('--oc-color', '#e06c75');
+                } else {
+                    hex.style.setProperty('--oc-color', '#6bcf7b');
+                }
+                var inner = document.createElement('div');
+                inner.className = 'rec-oc-hex-inner';
+                if (oc.icon_url) {
+                    var img = document.createElement('img');
+                    img.src = OVERCLOCKS_BASE + oc.icon_url;
+                    img.alt = oc.name_cn || '';
+                    inner.appendChild(img);
+                } else {
+                    var fallback = document.createElement('span');
+                    fallback.className = 'rec-oc-none-text';
+                    fallback.textContent = '?';
+                    inner.appendChild(fallback);
+                }
+                hex.appendChild(inner);
+
+                var name = document.createElement('div');
+                name.className = 'rec-oc-name';
+                name.textContent = oc.name_cn || '未命名超频';
+
+                item.appendChild(hex);
+                item.appendChild(name);
+                item.addEventListener('click', (function (ocId) {
+                    return function () {
+                        overclockId = Number(ocId);
+                        updateOverclockInput();
+                        updateOverclockDescription();
+                        buildOverclockGrid();
+                    };
+                })(oc.id));
+                item.addEventListener('mouseenter', (function (data) {
+                    return function (evt) { showOverclockTooltip(data, evt.clientX, evt.clientY); };
+                })(oc));
+                item.addEventListener('mousemove', function (evt) { moveTooltip(evt.clientX, evt.clientY); });
+                item.addEventListener('mouseleave', hideTooltip);
+                overclockGridEl.appendChild(item);
+            }
+        }
+
+        function debounce(fn, delay) {
+            var timer = null;
+            return function () {
+                var ctx = this;
+                var args = arguments;
+                if (timer) clearTimeout(timer);
+                timer = setTimeout(function () { fn.apply(ctx, args); }, delay);
+            };
+        }
+
+        function setMdMode(editor, mode) {
+            editor.classList.remove('mode-edit', 'mode-preview', 'mode-split');
+            editor.classList.add('mode-' + mode);
+            var buttons = editor.querySelectorAll('.md-mode-btn');
+            for (var i = 0; i < buttons.length; i++) {
+                var btnMode = buttons[i].getAttribute('data-mode');
+                if (btnMode === mode) buttons[i].classList.add('active');
+                else buttons[i].classList.remove('active');
+            }
+        }
+
+        function setupMarkdownEditor(textarea) {
+            if (!textarea || textarea.dataset.mdReady === '1') return;
+
+            var wrapper = document.createElement('div');
+            wrapper.className = 'md-editor mode-split';
+
+            var toolbar = document.createElement('div');
+            toolbar.className = 'md-editor-toolbar';
+            toolbar.innerHTML =
+                '<button type="button" class="md-mode-btn" data-mode="edit">编辑</button>' +
+                '<button type="button" class="md-mode-btn active" data-mode="split">分屏</button>' +
+                '<button type="button" class="md-mode-btn" data-mode="preview">预览</button>';
+
+            var body = document.createElement('div');
+            body.className = 'md-editor-body';
+            var inputPane = document.createElement('div');
+            inputPane.className = 'md-input-pane';
+            var previewPane = document.createElement('div');
+            previewPane.className = 'md-preview-pane markdown-body';
+            previewPane.innerHTML = '<p class="md-preview-loading">正在加载预览...</p>';
+
+            textarea.parentNode.insertBefore(wrapper, textarea);
+            inputPane.appendChild(textarea);
+            body.appendChild(inputPane);
+            body.appendChild(previewPane);
+            wrapper.appendChild(toolbar);
+            wrapper.appendChild(body);
+            if (textarea.id !== 'article_editor_content') {
+                textarea.style.minHeight = '190px';
+            }
+
+            var reqSeq = 0;
+            var lastText = null;
+            function renderPreview(force) {
+                var text = textarea.value || '';
+                if (!force && text === lastText) return;
+                lastText = text;
+                reqSeq += 1;
+                var currentSeq = reqSeq;
+                previewPane.innerHTML = '<p class="md-preview-loading">正在渲染预览...</p>';
+                fetch('{{ url_for("admin.api_markdown_preview") }}', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                }).then(function (resp) {
+                    return resp.json();
+                }).then(function (data) {
+                    if (currentSeq !== reqSeq) return;
+                    if (data && data.html != null) {
+                        previewPane.innerHTML = data.html;
+                    } else {
+                        previewPane.textContent = text;
+                    }
+                }).catch(function () {
+                    if (currentSeq !== reqSeq) return;
+                    previewPane.textContent = text;
+                });
+            }
+
+            var renderPreviewDebounced = debounce(function () { renderPreview(false); }, 220);
+            textarea.addEventListener('input', renderPreviewDebounced);
+
+            var modeButtons = toolbar.querySelectorAll('.md-mode-btn');
+            for (var i = 0; i < modeButtons.length; i++) {
+                modeButtons[i].addEventListener('click', function (evt) {
+                    var mode = evt.currentTarget.getAttribute('data-mode') || 'split';
+                    setMdMode(wrapper, mode);
+                    if (mode === 'preview' || mode === 'split') renderPreview(true);
+                });
+            }
+
+            textarea.dataset.mdReady = '1';
+            renderPreview(true);
+        }
+
+        var reasonInputs = document.querySelectorAll('textarea[id^="tier_reason_"]');
+        for (var r = 0; r < reasonInputs.length; r++) {
+            reasonInputs[r].addEventListener('focus', function (evt) {
+                var tier = evt.target.getAttribute('data-tier');
+                if (!tier) return;
+                clearReasonFocus();
+                var group = document.getElementById('tier-reason-group-' + tier);
+                if (group) group.classList.add('is-focused');
+            });
+        }
+
+        var mdEditors = document.querySelectorAll('textarea[data-md-editor="1"]');
+        for (var m = 0; m < mdEditors.length; m++) {
+            setupMarkdownEditor(mdEditors[m]);
+        }
+
+        updateOverclockInput();
+        updateOverclockDescription();
+        buildOverclockGrid();
+        window.addEventListener('resize', function () {
+            buildTierGrid();
+            buildOverclockGrid();
+        });
+        buildTierGrid();
+    })();
+
     document.getElementById('btn-add-tag').addEventListener('click', function() {
         var inp = document.getElementById('new-tag-input');
         var name = inp.value.trim();
@@ -119,12 +1148,12 @@
             var empty = document.getElementById('tags-empty');
             if (empty) empty.remove();
             var lbl = document.createElement('label');
-            lbl.style = 'display:inline-block; margin-right:1rem; margin-top:0.25rem;';
             lbl.innerHTML = '<input type="checkbox" name="tag_ids" value="' + data.id + '" checked> ' + data.name;
             container.appendChild(lbl);
             inp.value = '';
         });
     });
+
     document.getElementById('btn-add-mission').addEventListener('click', function() {
         var inp = document.getElementById('new-mission-input');
         var name = inp.value.trim();
@@ -139,16 +1168,11 @@
             var empty = document.getElementById('missions-empty');
             if (empty) empty.remove();
             var lbl = document.createElement('label');
-            lbl.style = 'display:inline-block; margin-right:1rem; margin-top:0.25rem;';
             lbl.innerHTML = '<input type="checkbox" name="mission_ids" value="' + data.id + '" checked> ' + data.name;
             container.appendChild(lbl);
             inp.value = '';
         });
     });
     </script>
-
-    <p style="margin-top:1.5rem;">
-        <button type="submit">保存</button>
-    </p>
 </form>
 {% endblock %}

@@ -4,23 +4,38 @@
 <h1>加点推荐</h1>
 <p>
     <a href="{{ url_for('admin.recommendation_new') }}" class="btn">+ 新建推荐</a>
-    <a href="{{ url_for('admin.article_list') }}" class="btn btn-sm">管理武器文章</a>
     <a href="{{ url_for('admin.taxonomy_list') }}" class="btn btn-sm">任务/标签管理</a>
 </p>
 <div class="card">
+    <h2>统一内容编辑</h2>
+    <form method="get" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-bottom:0.8rem;">
+        <label for="weapon_id" style="margin:0;">按武器筛选</label>
+        <select id="weapon_id" name="weapon_id" style="max-width:360px;">
+            <option value="">全部武器</option>
+            {% for w in weapons %}
+            <option value="{{ w.id }}" {% if selected_weapon_id == w.id %}selected{% endif %}>
+                {{ w.name_cn }}{% if w.dwarf_class %} ({{ w.dwarf_class.name_cn }}){% endif %}
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm">筛选</button>
+    </form>
+
     <ul style="list-style:none; padding:0; margin:0;">
         {% for rec in recommendations %}
         <li style="margin:0.5rem 0; padding:0.5rem 0; border-bottom:1px solid #333;">
-            <strong>{{ rec.title }}</strong>
+            <strong>{{ rec.title or '未命名推荐' }}</strong>
             {% if rec.weapon %}
             — {{ rec.weapon.name_cn }}{% if rec.weapon.dwarf_class %} ({{ rec.weapon.dwarf_class.name_cn }}){% endif %}
             {% endif %}
             {% if rec.article %}
-            <br><span class="muted">文章：{{ rec.article.title }}</span>
+            <br><span class="muted">已关联文章：{{ rec.article.title }}</span>
+            {% else %}
+            <br><span class="muted">未关联文章</span>
             {% endif %}
             <br>
             <a href="{{ url_for('weapon.recommendation_article', weapon_id=rec.weapon_id, rec_id=rec.id) }}" class="btn btn-sm" style="margin-top:0.25rem;">查看</a>
-            <a href="{{ url_for('admin.recommendation_edit', rec_id=rec.id) }}" class="btn btn-sm" style="margin-top:0.25rem;">编辑</a>
+            <a href="{{ url_for('admin.recommendation_edit', rec_id=rec.id) }}" class="btn btn-sm" style="margin-top:0.25rem;">统一编辑</a>
         </li>
         {% endfor %}
         {% if not recommendations %}

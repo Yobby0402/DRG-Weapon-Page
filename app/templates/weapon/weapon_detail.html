@@ -7,6 +7,7 @@
         display: flex;
         flex-direction: column;
         background: #736951;
+        position: relative;
     }
 
     body.page-weapon-detail main .wd-layout {
@@ -30,7 +31,7 @@
         flex-direction: column;
         padding: 1rem;
         min-height: 0;
-        overflow: visible;
+        overflow: hidden;
     }
 
     .wd-right {
@@ -74,7 +75,7 @@
         flex: 0 0 auto;
         display: flex;
         flex-direction: column;
-        gap: 0.35rem;
+        gap: 0.52rem;
         padding: 0.25rem 0.5rem;
     }
 
@@ -102,16 +103,16 @@
         flex: 0 0 auto;
         display: flex;
         flex-direction: column;
-        gap: 0.35rem;
+        gap: 0.52rem;
     }
 
     .wd-tier-row {
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        gap: 2%;
+        gap: 2.4%;
         flex: 0 0 auto;
-        height: min(60px, 7vh);
+        height: min(64px, 7.4vh);
         position: relative;
         z-index: 1;
     }
@@ -181,35 +182,83 @@
         gap: 1.2rem;
     }
 
-    /* 加点推荐按钮 */
-    .wd-rec-btn-wrap {
-        flex-shrink: 0;
-        padding: 0.4rem 0.75rem;
+    .wd-mode-switch {
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 auto 0.35rem;
+        background: rgba(18, 19, 24, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        padding: 4px;
+        display: flex;
+        position: relative;
+        gap: 2px;
+        z-index: 20;
     }
 
-    .wd-rec-btn {
-        display: block;
-        width: 100%;
-        padding: 0.6rem 1rem;
+    .wd-mode-indicator {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        left: 4px;
+        width: calc(50% - 5px);
+        border-radius: 999px;
         background: var(--accent);
-        color: #1a1d23;
-        border: none;
-        border-radius: 6px;
-        font-size: 0.95rem;
+        transition: transform 0.22s ease;
+        z-index: 0;
+    }
+
+    .wd-mode-switch.mode-recommend .wd-mode-indicator {
+        transform: translateX(calc(100% + 2px));
+    }
+
+    .wd-mode-btn {
+        position: relative;
+        z-index: 1;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        min-width: 108px;
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.92rem;
         font-weight: bold;
-        text-align: center;
-        text-decoration: none;
         cursor: pointer;
-        transition: filter 0.15s, transform 0.1s;
+        transition: color 0.2s;
     }
 
-    .wd-rec-btn:hover {
-        filter: brightness(1.15);
-        transform: translateY(-1px);
+    .wd-mode-btn.is-active {
+        color: #1a1d23;
     }
 
-    .wd-rec-btn:active {
-        transform: translateY(0);
+    .wd-mode-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    .wd-mode-panels {
+        flex: 1;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .wd-mode-panel {
+        display: none;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .wd-mode-panel.is-active {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+    }
+
+    .wd-mode-panel > .wd-layout {
+        flex: 1;
+        min-height: 0;
     }
 
     .wd-overclock-hex-wrap {
@@ -386,8 +435,9 @@
 
     .wd-pic-wrap {
         position: relative;
-        flex: 1;
-        min-height: 140px;
+        flex: 1 1 auto;
+        min-height: 0;
+        margin: 0.1rem 0 0.55rem;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -395,14 +445,14 @@
 
     .wd-pic-wrap img {
         max-width: 100%;
-        max-height: 100%;
+        max-height: min(58vh, 620px);
         object-fit: contain;
     }
 
     .wd-info-btn {
         position: absolute;
-        left: 8px;
-        bottom: 8px;
+        left: 4px;
+        bottom: 4px;
         width: 32px;
         height: 32px;
         border-radius: 50%;
@@ -423,8 +473,8 @@
 
     .wd-desc {
         position: absolute;
-        left: 8px;
-        bottom: 44px;
+        left: 4px;
+        bottom: 40px;
         max-width: 320px;
         padding: 0.6rem 0.85rem;
         background: rgba(50, 50, 55, 0.3);
@@ -441,9 +491,11 @@
     }
 
     .wd-attr {
-        position: absolute;
-        right: 1rem;
-        bottom: 1rem;
+        position: relative;
+        right: auto;
+        bottom: auto;
+        margin-top: auto;
+        align-self: flex-end;
         min-width: 280px;
         max-width: 420px;
         padding: 0.6rem 0.9rem;
@@ -651,6 +703,872 @@
         color: #e06c75;
     }
 
+    .wd-rec-layout {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        border: 0;
+        background: transparent;
+        border-radius: 0;
+        overflow: hidden;
+    }
+
+    .wd-rec-tabs {
+        flex: 0 0 250px;
+        min-width: 210px;
+        max-width: 280px;
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+        background: transparent;
+        overflow-y: auto;
+        padding: 0.4rem;
+    }
+
+    .wd-rec-search-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: rgba(24, 26, 31, 0.82);
+        backdrop-filter: blur(2px);
+        border-radius: 8px;
+        padding: 0.25rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .wd-rec-search-input {
+        width: 100%;
+        max-width: none;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        color: var(--text);
+        padding: 0.42rem 0.52rem;
+        font-size: 0.85rem;
+    }
+
+    .wd-rec-search-input:focus {
+        outline: 0;
+        border-color: rgba(201, 162, 39, 0.75);
+    }
+
+    .wd-rec-search-empty {
+        display: none;
+        margin: 0.35rem 0.2rem;
+        color: var(--text-muted);
+        font-size: 0.84rem;
+    }
+
+    .wd-rec-tab {
+        width: 100%;
+        border: 0;
+        text-align: left;
+        background: transparent;
+        color: var(--text);
+        border-radius: 8px;
+        padding: 0.45rem;
+        margin-bottom: 0.35rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s;
+        border: 1px solid transparent;
+    }
+
+    .wd-rec-tab:hover {
+        background: rgba(201, 162, 39, 0.14);
+        border-color: rgba(201, 162, 39, 0.35);
+    }
+
+    .wd-rec-tab.is-active {
+        background: rgba(201, 162, 39, 0.2);
+        border-color: rgba(201, 162, 39, 0.58);
+    }
+
+    .wd-rec-tab-icon-wrap {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.1);
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wd-rec-tab-icon-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-rec-tab-meta {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+    }
+
+    .wd-rec-tab-title {
+        font-size: 0.9rem;
+        line-height: 1.28;
+        font-weight: 700;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wd-rec-tab-code {
+        font-family: "Consolas", "Courier New", monospace;
+        letter-spacing: 0.08em;
+        color: var(--accent);
+        font-size: 0.8rem;
+    }
+
+    .wd-rec-detail-wrap {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0;
+    }
+
+    .wd-rec-detail {
+        display: none;
+        height: 100%;
+    }
+
+    .wd-rec-detail.is-active {
+        display: block;
+    }
+
+    .wd-rec-showcase {
+        display: flex;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .wd-rec-showcase-left {
+        flex: 0 0 42%;
+        min-width: 260px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        padding: 0.65rem 0.7rem;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(22, 23, 30, 0.68);
+        overflow-y: auto;
+    }
+
+    .wd-rec-weapon-name {
+        margin: 0;
+        font-size: 1.05rem;
+        color: var(--accent);
+        text-align: center;
+    }
+
+    .wd-rec-weapon-row {
+        display: flex;
+        gap: 0.45rem;
+        align-items: stretch;
+        min-height: 130px;
+    }
+
+    .wd-rec-pic-wrap {
+        flex: 1;
+        min-width: 0;
+        border-radius: 8px;
+        background: rgba(10, 10, 12, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.35rem;
+    }
+
+    .wd-rec-pic-wrap img {
+        width: 100%;
+        height: 100%;
+        max-height: 210px;
+        object-fit: contain;
+    }
+
+    .wd-rec-attr {
+        flex: 0 0 44%;
+        min-width: 138px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(0, 0, 0, 0.62);
+        padding: 0.25rem 0.45rem;
+        overflow-y: auto;
+    }
+
+    .wd-rec-attr table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+    }
+
+    .wd-rec-attr td {
+        padding: 0.14rem 0.18rem;
+    }
+
+    .wd-rec-attr .name {
+        color: var(--text-muted);
+        text-align: left;
+    }
+
+    .wd-rec-attr .val {
+        color: var(--text);
+        text-align: right;
+    }
+
+    .wd-rec-tier-section {
+        margin-top: 0.2rem;
+    }
+
+    .wd-rec-tier-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(201, 162, 39, 0.9);
+        color: #161616;
+        border-radius: 6px;
+        padding: 0.22rem 0.45rem;
+        font-size: 0.82rem;
+        font-weight: bold;
+    }
+
+    .wd-rec-tier-code {
+        font-family: "Consolas", "Courier New", monospace;
+        letter-spacing: 0.08em;
+    }
+
+    .wd-rec-tier-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        margin-top: 0.3rem;
+    }
+
+    .wd-rec-tier-row {
+        display: flex;
+        align-items: center;
+        gap: 0.28rem;
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 6px;
+        padding: 0.22rem;
+    }
+
+    .wd-rec-slot {
+        width: 34px;
+        height: 34px;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(0, 0, 0, 0.35);
+        flex-shrink: 0;
+    }
+
+    .wd-rec-slot img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-rec-slot.is-selected {
+        border-color: rgba(201, 162, 39, 0.95);
+        box-shadow: 0 0 0 1px rgba(201, 162, 39, 0.65);
+    }
+
+    .wd-rec-slot.selected-main {
+        width: 38px;
+        height: 38px;
+        border-color: rgba(201, 162, 39, 0.95);
+        box-shadow: 0 0 0 1px rgba(201, 162, 39, 0.65);
+    }
+
+    .wd-rec-slot-empty {
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .wd-rec-overclock {
+        margin-top: 0.32rem;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.36);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 0.42rem 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    .wd-rec-overclock-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.1);
+        flex-shrink: 0;
+    }
+
+    .wd-rec-overclock-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-rec-overclock-name {
+        font-weight: 700;
+        color: var(--text);
+        font-size: 0.9rem;
+        line-height: 1.25;
+    }
+
+    .wd-rec-overclock-type {
+        color: var(--text-muted);
+        font-size: 0.78rem;
+    }
+
+    .wd-rec-showcase-right {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0.85rem 0.95rem;
+    }
+
+    .wd-rec-detail h2 {
+        margin: 0;
+        color: var(--accent);
+        font-size: 1.2rem;
+    }
+
+    .wd-rec-sub {
+        margin: 0.35rem 0 0.6rem;
+        color: var(--text-muted);
+    }
+
+    .wd-rec-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-bottom: 0.55rem;
+    }
+
+    .wd-rec-badge {
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .wd-rec-section {
+        margin-top: 0.7rem;
+        padding-top: 0.7rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .wd-rec-section-title {
+        margin: 0 0 0.45rem;
+        color: var(--accent);
+        font-size: 0.98rem;
+    }
+
+    .wd-rec-build-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 0.35rem 0.55rem;
+    }
+
+    .wd-rec-build-item {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 6px;
+        padding: 0.35rem 0.45rem;
+        font-size: 0.88rem;
+    }
+
+    .wd-rec-empty {
+        color: var(--text-muted);
+        padding: 0.75rem 0;
+    }
+
+    .wd-rec-markdown {
+        line-height: 1.58;
+        font-size: 0.95rem;
+    }
+
+    .wd-rec-markdown p {
+        margin: 0.42rem 0;
+    }
+
+    .wd-rec-markdown ul,
+    .wd-rec-markdown ol {
+        margin: 0.4rem 0;
+        padding-left: 1.2rem;
+    }
+
+    .wd-rec-detail-wrap {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0;
+    }
+
+    .wd-rec-detail-layout {
+        display: flex;
+        height: 100%;
+        min-height: 0;
+    }
+
+    .wd-rec-detail-left {
+        flex: 0 0 40%;
+        min-width: 260px;
+        display: flex;
+        flex-direction: column;
+        padding: 0.6rem;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        background: transparent;
+    }
+
+    .wd-rec-detail-weapon-name {
+        text-align: center;
+        font-size: 1.05rem;
+        margin: 0 0 0.45rem;
+        color: var(--accent);
+        flex-shrink: 0;
+    }
+
+    .wd-rec-detail-weapon-row {
+        display: block;
+        flex: 0 0 auto;
+        max-height: 42%;
+        min-height: 180px;
+        margin-bottom: 0.6rem;
+    }
+
+    .wd-rec-detail-pic {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.25rem;
+    }
+
+    .wd-rec-detail-pic img {
+        width: 100%;
+        max-width: 100%;
+        max-height: 280px;
+        object-fit: contain;
+    }
+
+    .wd-rec-detail-attrs table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+    }
+
+    .wd-rec-detail-attrs td {
+        padding: 0.14rem 0.2rem;
+        vertical-align: middle;
+    }
+
+    .wd-rec-detail-attr-name {
+        color: var(--text-muted);
+        text-align: left;
+    }
+
+    .wd-rec-detail-attr-val {
+        color: var(--text);
+        text-align: right;
+    }
+
+    .wd-rec-detail-tier-section {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        margin: 0.45rem 0 0.55rem;
+    }
+
+    .wd-rec-detail-tier-header {
+        background: var(--accent);
+        color: #000;
+        padding: 0.25rem 0.45rem;
+        font-weight: bold;
+        text-align: left;
+        flex-shrink: 0;
+        margin-bottom: 0.25rem;
+        font-size: 0.82rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-radius: 4px;
+    }
+
+    .wd-rec-detail-build-code {
+        font-size: 0.82rem;
+        letter-spacing: 0.11em;
+        font-family: "Consolas", "Courier New", monospace;
+    }
+
+    .wd-rec-detail-tier-grid {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.48rem;
+        padding: 0.18rem 0.05rem;
+        position: relative;
+    }
+
+    .wd-rec-detail-tier-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.4rem;
+        height: min(56px, 6.8vh);
+        cursor: pointer;
+        border-radius: 5px;
+        padding: 0.12rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .wd-rec-detail-tier-row:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .wd-rec-detail-selected-col-bg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0;
+        background: rgba(0, 0, 0, 0.72);
+        border-radius: 8px;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .wd-rec-detail-selected-col {
+        flex: 0 0 auto;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.12rem 0.22rem;
+        margin-right: 0.62rem;
+    }
+
+    .wd-rec-detail-hex-wrap {
+        position: relative;
+        display: flex;
+        flex-shrink: 0;
+        height: 100%;
+        width: auto;
+        aspect-ratio: 72/50;
+    }
+
+    .wd-rec-detail-hex-wrap[data-option-id] {
+        cursor: pointer;
+    }
+
+    .wd-rec-detail-hex {
+        width: 100%;
+        height: 100%;
+        clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+        background: rgba(50, 52, 58, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .wd-rec-detail-hex-wrap.selected-main .wd-rec-detail-hex {
+        background: rgba(0, 0, 0, 0.9);
+    }
+
+    .wd-rec-detail-hex-wrap.is-selected::before,
+    .wd-rec-detail-hex-wrap.selected-main::before {
+        content: '';
+        position: absolute;
+        left: -3px;
+        right: -3px;
+        top: -3px;
+        bottom: -3px;
+        background: var(--accent);
+        clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+        z-index: 0;
+    }
+
+    .wd-rec-detail-hex-wrap.is-selected .wd-rec-detail-hex,
+    .wd-rec-detail-hex-wrap.selected-main .wd-rec-detail-hex {
+        position: relative;
+        z-index: 1;
+    }
+
+    .wd-rec-detail-hex img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-rec-detail-overclock {
+        flex: 0 0 auto;
+        min-height: 88px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        width: 100%;
+        padding: 0.52rem 0.55rem;
+        gap: 0.78rem;
+        margin-bottom: 0.32rem;
+    }
+
+    .wd-rec-detail-overclock-hex-wrap {
+        flex-shrink: 0;
+        position: relative;
+        width: 70px;
+        height: 70px;
+        --oc-color: #6bcf7b;
+    }
+
+    .wd-rec-detail-overclock-hex-wrap::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--oc-color);
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        opacity: 0.92;
+    }
+
+    .wd-rec-detail-overclock-hex-wrap.oc-type-clean { --oc-color: #6bcf7b; }
+    .wd-rec-detail-overclock-hex-wrap.oc-type-balanced { --oc-color: #d4a843; }
+    .wd-rec-detail-overclock-hex-wrap.oc-type-unstable { --oc-color: #e06c75; }
+
+    .wd-rec-detail-overclock-hex {
+        position: relative;
+        z-index: 1;
+        width: calc(100% - 10px);
+        height: calc(100% - 10px);
+        margin: 5px;
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        background: #fff;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wd-rec-detail-overclock-hex img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-rec-detail-overclock-desc {
+        flex: 1;
+        min-width: 0;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        line-height: 1.42;
+    }
+
+    .wd-rec-detail-overclock-name {
+        font-size: 0.9rem;
+        color: var(--text);
+        font-weight: bold;
+    }
+
+    .wd-rec-detail-overclock-type {
+        font-size: 0.76rem;
+        color: var(--text-muted);
+    }
+
+    .wd-rec-detail-overclock-text {
+        margin-top: 0.1rem;
+    }
+
+    .wd-rec-detail-attrs {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        max-height: 30%;
+        margin-top: 0.6rem;
+        padding: 0.35rem 0.5rem;
+        overflow-y: auto;
+    }
+
+    .wd-rec-detail-right {
+        flex: 0 0 60%;
+        min-width: 300px;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .wd-rec-article-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 1rem 1.4rem;
+    }
+
+    .wd-rec-article-body h1.rec-title {
+        font-size: 1.2rem;
+        color: var(--accent);
+        margin: 0 0 0.45rem;
+        line-height: 1.35;
+    }
+
+    .wd-rec-article-body .rec-subtitle {
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        margin: 0 0 0.55rem;
+        line-height: 1.38;
+    }
+
+    .wd-rec-article-body .rec-tags {
+        margin-bottom: 0.6rem;
+    }
+
+    .wd-rec-article-body .rec-tags .tag {
+        margin-right: 0.3rem;
+        margin-bottom: 0.2rem;
+    }
+
+    .wd-rec-article-body .rec-missions {
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        margin: 0.25rem 0 0.6rem;
+    }
+
+    .wd-rec-article-body .rec-divider {
+        border: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        margin: 0.6rem 0;
+    }
+
+    .wd-rec-article-body .rec-overclock-detail {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.6rem;
+        background: rgba(25, 27, 32, 0.5);
+        border-radius: 6px;
+        margin-bottom: 0.6rem;
+    }
+
+    .wd-rec-article-body .rec-oc-hex {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        overflow: hidden;
+        background: rgba(30, 32, 38, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wd-rec-article-body .rec-oc-hex img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-rec-article-body .rec-oc-name {
+        font-size: 0.95rem;
+        color: var(--text);
+        font-weight: bold;
+    }
+
+    .wd-rec-article-body .rec-oc-type {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    .wd-rec-article-body .rec-oc-desc {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        line-height: 1.4;
+        margin-top: 0.15rem;
+    }
+
+    .wd-rec-article-body .rec-oc-traits {
+        margin-top: 0.3rem;
+    }
+
+    .wd-rec-article-body .rec-oc-trait {
+        font-size: 0.85rem;
+        line-height: 1.5;
+    }
+
+    .wd-rec-article-body .rec-oc-trait.trait-positive { color: #6bcf7b; }
+    .wd-rec-article-body .rec-oc-trait.trait-negative { color: #e06c75; }
+
+    .wd-rec-article-body .rec-tier-block {
+        padding: 0.5rem 0.75rem;
+        margin: 0.3rem 0;
+        border-left: 3px solid transparent;
+        border-radius: 4px;
+        transition: border-color 0.25s, background 0.25s;
+    }
+
+    .wd-rec-article-body .rec-tier-block.highlight {
+        border-left-color: var(--accent);
+        background: rgba(201, 162, 39, 0.12);
+    }
+
+    .wd-rec-article-body .rec-tier-block strong {
+        color: var(--accent);
+    }
+
+    .wd-rec-article-body .markdown-body {
+        font-size: 0.95rem;
+        line-height: 1.55;
+    }
+
+    .wd-rec-article-body .markdown-body p {
+        margin: 0.35rem 0;
+    }
+
+    .wd-rec-article-body .markdown-body ul,
+    .wd-rec-article-body .markdown-body ol {
+        margin: 0.35rem 0;
+        padding-left: 1.25rem;
+    }
+
+    .wd-rec-article-body .markdown-body h2 {
+        font-size: 1.05rem;
+        color: var(--accent);
+        margin: 0.75rem 0 0.35rem;
+    }
+
+    .wd-rec-article-body .markdown-body h2:first-child {
+        margin-top: 0;
+    }
+
+    .wd-rec-article-body .rec-section-title {
+        font-size: 1.05rem;
+        color: var(--accent);
+        font-weight: bold;
+        margin: 0.4rem 0 0.3rem;
+    }
+
     /* ===== 响应式适配 ===== */
     /* 高分辨率 / 4K 大屏 */
     @media (min-width: 2560px) {
@@ -697,11 +1615,6 @@
         .wd-tt-icon {
             width: 54px;
             height: 54px;
-        }
-
-        .wd-rec-btn {
-            font-size: 1.2rem;
-            padding: 0.8rem 1.4rem;
         }
 
         .wd-info-btn {
@@ -798,6 +1711,11 @@
         .wd-overclock-desc {
             font-size: 0.95rem;
         }
+
+        .wd-rec-tabs {
+            flex-basis: 220px;
+            min-width: 190px;
+        }
     }
 
     /* 小屏幕 (平板竖屏 / 大手机横屏) */
@@ -871,6 +1789,64 @@
         .wd-desc {
             max-width: 90%;
         }
+
+        .wd-mode-btn {
+            min-width: 92px;
+        }
+
+        .wd-rec-layout {
+            flex-direction: column;
+            min-height: 420px;
+        }
+
+        .wd-rec-tabs {
+            flex: 0 0 auto;
+            min-width: 0;
+            max-width: none;
+            max-height: 44vh;
+            border-right: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .wd-rec-tab-title {
+            white-space: normal;
+            font-size: 0.86rem;
+        }
+
+        .wd-rec-detail-layout {
+            flex-direction: column;
+        }
+
+        .wd-rec-detail-left {
+            flex: 0 0 auto;
+            min-width: 0;
+            border-right: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            max-height: none;
+            min-height: 300px;
+        }
+
+        .wd-rec-detail-weapon-row {
+            min-height: 150px;
+            max-height: none;
+        }
+
+        .wd-rec-detail-pic {
+            min-height: 150px;
+        }
+
+        .wd-rec-detail-attrs {
+            max-height: none;
+        }
+
+        .wd-rec-detail-right {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .wd-rec-article-body {
+            padding: 0.75rem 0.8rem;
+        }
     }
 
     /* 手机竖屏 */
@@ -907,53 +1883,280 @@
         .wd-attr table {
             font-size: 0.8rem;
         }
+
+        .wd-rec-detail-tier-row {
+            height: auto;
+            min-height: 42px;
+        }
+
+        .wd-rec-detail-hex-wrap {
+            height: 38px;
+        }
+
+        .wd-rec-detail-weapon-row {
+            min-height: 130px;
+        }
+
+        .wd-rec-detail-pic {
+            min-height: 130px;
+        }
+
+        .wd-rec-detail-overclock-hex-wrap {
+            width: 52px;
+            height: 52px;
+        }
+
+        .wd-rec-article-body {
+            padding: 0.7rem;
+        }
     }
 </style>
 {% endblock %}
 {% block content %}
-<div class="wd-layout">
-    <div class="wd-left">
-        <h1 class="wd-name">{{ weapon.name_cn }}</h1>
-        <div class="wd-pic-wrap">
-            {% if weapon.picture_url %}
-            <img src="{{ asset_url('weapons', weapon.picture_url) }}" alt="{{ weapon.name_cn }}" id="wd-weapon-pic">
-            {% elif weapon.image_url %}
-            <img src="{{ asset_url('weapons', weapon.image_url) }}" alt="{{ weapon.name_cn }}" id="wd-weapon-pic">
-            {% endif %}
-            <button type="button" class="wd-info-btn" id="wd-info-btn" aria-label="描述">ℹ</button>
-            <div class="wd-desc" id="wd-desc">{{ weapon.description or '暂无描述' }}</div>
-        </div>
-        <div class="wd-attr" id="wd-attr">
-            <table>
-                <tbody id="wd-attr-tbody"></tbody>
-            </table>
+<div class="wd-mode-switch" id="wd-mode-switch">
+    <span class="wd-mode-indicator" aria-hidden="true"></span>
+    <button type="button" class="wd-mode-btn is-active" data-mode="simulate">模拟界面</button>
+    <button type="button" class="wd-mode-btn" data-mode="recommend" {% if not recommendations %}disabled{% endif %}>推荐界面</button>
+</div>
+
+<div class="wd-mode-panels" id="wd-mode-panels">
+    <div class="wd-mode-panel is-active" data-mode-panel="simulate">
+        <div class="wd-layout">
+            <div class="wd-left">
+                <h1 class="wd-name">{{ weapon.name_cn }}</h1>
+                <div class="wd-pic-wrap">
+                    {% if weapon.picture_url %}
+                    <img src="{{ asset_url('weapons', weapon.picture_url) }}" alt="{{ weapon.name_cn }}" id="wd-weapon-pic">
+                    {% elif weapon.image_url %}
+                    <img src="{{ asset_url('weapons', weapon.image_url) }}" alt="{{ weapon.name_cn }}" id="wd-weapon-pic">
+                    {% endif %}
+                    <button type="button" class="wd-info-btn" id="wd-info-btn" aria-label="描述">ℹ</button>
+                    <div class="wd-desc" id="wd-desc">{{ weapon.description or '暂无描述' }}</div>
+                </div>
+                <div class="wd-attr" id="wd-attr">
+                    <table>
+                        <tbody id="wd-attr-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="wd-right">
+                <div class="wd-right-inner">
+                    <div class="wd-tier-section">
+                        <div class="wd-tier-header">改装项目</div>
+                        <div class="wd-tier-grid" id="wd-tier-grid-wrap">
+                            <div class="wd-tier-first-col-bg" id="wd-tier-first-col-bg" aria-hidden="true"></div>
+                            <div class="wd-tier-grid-inner" id="wd-tier-grid"></div>
+                        </div>
+                    </div>
+                    <div class="wd-overclock-section">
+                        <div class="wd-overclock-hex-wrap" id="wd-overclock-trigger">
+                            <div class="wd-overclock-hex" id="wd-overclock-hex"></div>
+                        </div>
+                        <div class="wd-overclock-desc" id="wd-overclock-desc"></div>
+                    </div>
+                    <div class="wd-oc-drawer" id="wd-oc-drawer">
+                        <div class="wd-oc-drawer-inner" id="wd-oc-drawer-inner"></div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-
-    <div class="wd-right">
-        <div class="wd-right-inner">
-            <div class="wd-tier-section">
-                <div class="wd-tier-header">改装项目</div>
-                <div class="wd-tier-grid" id="wd-tier-grid-wrap">
-                    <div class="wd-tier-first-col-bg" id="wd-tier-first-col-bg" aria-hidden="true"></div>
-                    <div class="wd-tier-grid-inner" id="wd-tier-grid"></div>
-                </div>
-            </div>
-            <div class="wd-overclock-section">
-                <div class="wd-overclock-hex-wrap" id="wd-overclock-trigger">
-                    <div class="wd-overclock-hex" id="wd-overclock-hex"></div>
-                </div>
-                <div class="wd-overclock-desc" id="wd-overclock-desc"></div>
-            </div>
-            <div class="wd-oc-drawer" id="wd-oc-drawer">
-                <div class="wd-oc-drawer-inner" id="wd-oc-drawer-inner"></div>
-            </div>
+    <div class="wd-mode-panel" data-mode-panel="recommend">
+        <div class="wd-rec-layout">
             {% if recommendations %}
-            <div class="wd-rec-btn-wrap">
-                <a class="wd-rec-btn"
-                    href="{{ url_for('weapon.recommendation_list', weapon_id=weapon.id) }}">查看加点推荐
-                    ({{ recommendations|length }})</a>
-            </div>
+            <aside class="wd-rec-tabs" id="wd-rec-tabs">
+                <div class="wd-rec-search-wrap">
+                    <input
+                        type="search"
+                        id="wd-rec-search"
+                        class="wd-rec-search-input"
+                        placeholder="搜索推荐标题 / 加点码"
+                        aria-label="搜索推荐">
+                </div>
+                {% for rec in recommendations %}
+                <button
+                    type="button"
+                    class="wd-rec-tab {% if rec.id == active_rec_id %}is-active{% endif %}"
+                    data-rec-id="{{ rec.id }}"
+                    data-search="{{ ((rec.title or '') ~ ' ' ~ (rec._build_code or '') ~ ' ' ~ (rec.short_description or '')) | lower }}">
+                    <span class="wd-rec-tab-icon-wrap">
+                        {% if rec._tab_icon_filename %}
+                        {% if rec._tab_icon_kind == "tier" %}
+                        <img src="{{ icon_asset_url(rec._tab_icon_filename) }}" alt="{{ rec.title or '推荐' }}">
+                        {% elif rec._tab_icon_kind == "overclock" %}
+                        <img src="{{ overclock_asset_url(rec._tab_icon_filename) }}" alt="{{ rec.title or '推荐' }}">
+                        {% else %}
+                        <img src="{{ asset_url('weapons', rec._tab_icon_filename) }}" alt="{{ rec.title or '推荐' }}">
+                        {% endif %}
+                        {% endif %}
+                    </span>
+                    <span class="wd-rec-tab-meta">
+                        <span class="wd-rec-tab-title">{{ rec.title or '未命名推荐' }}</span>
+                        <span class="wd-rec-tab-code">{{ rec._build_code }}</span>
+                    </span>
+                </button>
+                {% endfor %}
+                <p class="wd-rec-search-empty" id="wd-rec-search-empty">没有匹配的推荐</p>
+            </aside>
+            <section class="wd-rec-detail-wrap" id="wd-rec-detail-wrap">
+                {% for rec in recommendations %}
+                <article class="wd-rec-detail {% if rec.id == active_rec_id %}is-active{% endif %}" data-rec-id="{{ rec.id }}">
+                    <div class="wd-rec-detail-layout">
+                        <div class="wd-rec-detail-left">
+                            <h3 class="wd-rec-detail-weapon-name">{{ weapon.name_cn }}</h3>
+                            <div class="wd-rec-detail-weapon-row">
+                                <div class="wd-rec-detail-pic">
+                                    {% if weapon.picture_url %}
+                                    <img src="{{ asset_url('weapons', weapon.picture_url) }}" alt="{{ weapon.name_cn }}">
+                                    {% elif weapon.image_url %}
+                                    <img src="{{ asset_url('weapons', weapon.image_url) }}" alt="{{ weapon.name_cn }}">
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="wd-rec-detail-tier-section">
+                                <div class="wd-rec-detail-tier-header">
+                                    <span>改装项目</span>
+                                    <span class="wd-rec-detail-build-code">{{ rec._build_code }}</span>
+                                </div>
+                                <div class="wd-rec-detail-tier-grid">
+                                    <div class="wd-rec-detail-selected-col-bg" aria-hidden="true"></div>
+                                    {% for tier in range(1, 6) %}
+                                    {% set selected_id = rec._selected_option_ids.get(tier|string) %}
+                                    <div class="wd-rec-detail-tier-row" data-tier="{{ tier }}">
+                                        <div class="wd-rec-detail-selected-col">
+                                            <div class="wd-rec-detail-hex-wrap selected-main wd-rec-tooltip-target" data-tier="{{ tier }}" {% if selected_id %}data-option-id="{{ selected_id }}"{% endif %}>
+                                                <div class="wd-rec-detail-hex">
+                                                    {% if selected_id %}
+                                                    {% for opt in tiers.get(tier, []) %}
+                                                    {% if opt.id == selected_id and opt.icon_url %}
+                                                    <img src="{{ icon_asset_url(opt.icon_url) }}" alt="{{ opt.name_cn or '' }}">
+                                                    {% endif %}
+                                                    {% endfor %}
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% for opt in tiers.get(tier, []) %}
+                                        <div class="wd-rec-detail-hex-wrap wd-rec-tooltip-target {% if opt.id == selected_id %}is-selected{% endif %}" data-tier="{{ tier }}" data-option-id="{{ opt.id }}">
+                                            <div class="wd-rec-detail-hex">
+                                                {% if opt.icon_url %}
+                                                <img src="{{ icon_asset_url(opt.icon_url) }}" alt="{{ opt.name_cn or '' }}">
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="wd-rec-detail-overclock">
+                                <div class="wd-rec-detail-overclock-hex-wrap {% if rec._overclock and rec._overclock.overclock_type %}oc-type-{{ rec._overclock.overclock_type }}{% else %}oc-type-clean{% endif %}">
+                                    <div class="wd-rec-detail-overclock-hex">
+                                        {% if rec._overclock and rec._overclock.icon_url %}
+                                        <img src="{{ overclock_asset_url(rec._overclock.icon_url) }}" alt="{{ rec._overclock.name_cn or '' }}">
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="wd-rec-detail-overclock-desc">
+                                    {% if rec._overclock %}
+                                    <div class="wd-rec-detail-overclock-name">{{ rec._overclock.name_cn or '未命名超频' }}</div>
+                                    {% if rec._overclock_type_label %}
+                                    <div class="wd-rec-detail-overclock-type">{{ rec._overclock_type_label }}</div>
+                                    {% endif %}
+                                    {% if rec._overclock.description %}
+                                    <div class="wd-rec-detail-overclock-text">{{ rec._overclock.description }}</div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="wd-rec-detail-overclock-name">未选择超频模组</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="wd-rec-detail-attrs">
+                                <table>
+                                    <tbody>
+                                        {% for key, val in rec._attrs_computed.items() %}
+                                        <tr>
+                                            <td class="wd-rec-detail-attr-name">{{ key }}</td>
+                                            <td class="wd-rec-detail-attr-val">{% set v = val.value %}{% set display = (v|int|string) if v == (v|int) else (((v * 100)|round / 100)|string) %}{% if val.type == 'percent' %}{{ display }}%{% else %}{{ display }}{% endif %}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="wd-rec-detail-right">
+                            <div class="wd-rec-article-body">
+                                <h1 class="rec-title">{{ rec.title }}</h1>
+                                {% if rec.short_description %}
+                                <p class="rec-subtitle">{{ rec.short_description }}</p>
+                                {% endif %}
+                                {% if rec.tags %}
+                                <div class="rec-tags">{% for t in rec.tags %}<span class="tag">{{ t.name_cn }}</span>{% endfor %}
+                                </div>
+                                {% endif %}
+                                {% if rec.mission_types %}
+                                <p class="rec-missions">适用任务：{% for m in rec.mission_types %}{{ m.name_cn }}{% if not loop.last %}、{% endif %}{% endfor %}</p>
+                                {% endif %}
+
+                                {% if rec._overclock %}
+                                <hr class="rec-divider">
+                                <div class="rec-overclock-detail">
+                                    <div class="rec-oc-hex">
+                                        {% if rec._overclock.icon_url %}
+                                        <img src="{{ overclock_asset_url(rec._overclock.icon_url) }}" alt="{{ rec._overclock.name_cn or '' }}">
+                                        {% endif %}
+                                    </div>
+                                    <div class="rec-oc-text">
+                                        <div class="rec-oc-name">{{ rec._overclock.name_cn or '' }}</div>
+                                        {% if rec._overclock_type_label %}
+                                        <div class="rec-oc-type">{{ rec._overclock_type_label }}</div>
+                                        {% endif %}
+                                        {% if rec._overclock.description %}
+                                        <div class="rec-oc-desc">{{ rec._overclock.description }}</div>
+                                        {% endif %}
+                                        {% if rec._overclock.traits %}
+                                        <div class="rec-oc-traits">
+                                            {% for t in rec._overclock.traits %}
+                                            <div class="rec-oc-trait {% if t.positive %}trait-positive{% else %}trait-negative{% endif %}">
+                                                {% if t.positive %}▲{% else %}▼{% endif %} {{ t.text }}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                {% if rec._tier_reasons_list %}
+                                <hr class="rec-divider">
+                                <div class="rec-section-title">各加点选择原因</div>
+                                {% for reason in rec._tier_reasons_list %}
+                                <div class="rec-tier-block wd-rec-tier-block" data-tier="{{ reason.tier }}">
+                                    <strong>第 {{ reason.tier }} 项：</strong>
+                                    <div class="markdown-body">{{ reason.content | markdown | safe }}</div>
+                                </div>
+                                {% endfor %}
+                                {% endif %}
+
+                                {% if rec._article_content %}
+                                <hr class="rec-divider">
+                                <div class="markdown-body">{{ rec._article_content | markdown | safe }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </section>
+            {% else %}
+            <section class="wd-rec-detail-wrap">
+                <div class="wd-rec-empty">该武器暂无推荐内容。</div>
+            </section>
             {% endif %}
         </div>
     </div>
@@ -964,9 +2167,8 @@
 
 <script>
     (function () {
-        var ICONS_BASE = {{ (request.url_root + 'assets/' + ICONS_CATEGORY + '/') | tojson
-    }};
-    var OVERCLOCKS_BASE = {{ (request.url_root + 'assets/' + OVERCLOCKS_CATEGORY + '/') | tojson }};
+        var ICONS_BASE = {{ asset_base_url(ICONS_CATEGORY) | tojson }};
+    var OVERCLOCKS_BASE = {{ asset_base_url(OVERCLOCKS_CATEGORY) | tojson }};
     var baseAttributes = {{ (weapon.base_attributes or { }) | tojson }};
     var tiersData = {{ tiers_json | tojson }};
     var overclocksData = {{ overclocks_json | tojson }};
@@ -1309,6 +2511,10 @@
     }
 
     function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+    function moveTooltip(x, y) {
+        tooltipEl.style.left = (x + 12) + 'px';
+        tooltipEl.style.top = y + 'px';
+    }
     function showTierTooltip(opt, x, y) {
         var name = (opt.name_cn || '').trim();
         var iconStem = (opt.icon_stem || '').trim();
@@ -1325,8 +2531,7 @@
             (desc ? '<div class="wd-tt-desc">' + esc(desc) + '</div>' : '') +
             (entryDesc ? '<div class="wd-tt-entry">' + esc(entryDesc) + '</div>' : '');
         tooltipEl.style.display = 'block';
-        tooltipEl.style.left = (x + 12) + 'px';
-        tooltipEl.style.top = y + 'px';
+        moveTooltip(x, y);
     }
     function showOverclockTooltip(name, description, x, y) {
         tooltipEl.innerHTML =
@@ -1334,14 +2539,12 @@
             '<div class="wd-tt-titles"><div class="wd-tt-name">' + esc(name) + '</div></div></div>' +
             (description ? '<div class="wd-tt-desc">' + esc(description) + '</div>' : '');
         tooltipEl.style.display = 'block';
-        tooltipEl.style.left = (x + 12) + 'px';
-        tooltipEl.style.top = y + 'px';
+        moveTooltip(x, y);
     }
     function showTooltip(text, x, y) {
         tooltipEl.innerHTML = (text + '').split('\n').map(function (line) { return esc(line); }).join('<br>');
         tooltipEl.style.display = 'block';
-        tooltipEl.style.left = (x + 12) + 'px';
-        tooltipEl.style.top = y + 'px';
+        moveTooltip(x, y);
     }
     function hideTooltip() { tooltipEl.style.display = 'none'; }
 
@@ -1498,8 +2701,7 @@
         }
         tooltipEl.innerHTML = html;
         tooltipEl.style.display = 'block';
-        tooltipEl.style.left = (x + 12) + 'px';
-        tooltipEl.style.top = y + 'px';
+        moveTooltip(x, y);
     }
     function updateOverclockUI() {
         var selOc = null;
@@ -1615,13 +2817,219 @@
         }
     }
 
-    document.getElementById('wd-info-btn').addEventListener('click', function () {
-        document.getElementById('wd-desc').classList.toggle('visible');
-    });
+    var infoBtn = document.getElementById('wd-info-btn');
+    if (infoBtn) {
+        infoBtn.addEventListener('click', function () {
+            var desc = document.getElementById('wd-desc');
+            if (desc) desc.classList.toggle('visible');
+        });
+    }
 
     if (overclockTrigger) {
         overclockTrigger.addEventListener('click', function () { toggleOcDrawer(); });
     }
+
+    var modeSwitchEl = document.getElementById('wd-mode-switch');
+    var modeButtons = modeSwitchEl ? modeSwitchEl.querySelectorAll('[data-mode]') : [];
+    var modePanels = document.querySelectorAll('[data-mode-panel]');
+    function updateRecommendationSelectedColumnBg(detail) {
+        if (!detail) return;
+        var grid = detail.querySelector('.wd-rec-detail-tier-grid');
+        if (!grid) return;
+        var bg = grid.querySelector('.wd-rec-detail-selected-col-bg');
+        var selectedCol = grid.querySelector('.wd-rec-detail-selected-col');
+        if (!bg || !selectedCol) return;
+        var width = selectedCol.offsetWidth;
+        if (width > 0) {
+            bg.style.width = width + 'px';
+        }
+    }
+    function updateActiveRecommendationSelectedColumnBg() {
+        var activeDetail = document.querySelector('.wd-rec-detail.is-active');
+        if (!activeDetail) return;
+        updateRecommendationSelectedColumnBg(activeDetail);
+    }
+    function setMode(mode) {
+        var nextMode = (mode === 'recommend') ? 'recommend' : 'simulate';
+        for (var i = 0; i < modePanels.length; i++) {
+            var panel = modePanels[i];
+            panel.classList.toggle('is-active', panel.getAttribute('data-mode-panel') === nextMode);
+        }
+        for (var j = 0; j < modeButtons.length; j++) {
+            var btn = modeButtons[j];
+            var active = btn.getAttribute('data-mode') === nextMode;
+            btn.classList.toggle('is-active', active);
+        }
+        if (modeSwitchEl) {
+            modeSwitchEl.classList.toggle('mode-recommend', nextMode === 'recommend');
+        }
+        if (nextMode === 'recommend') {
+            requestAnimationFrame(updateActiveRecommendationSelectedColumnBg);
+        }
+        hideTooltip();
+        if (ocDrawer) ocDrawer.classList.remove('open');
+    }
+    for (var i = 0; i < modeButtons.length; i++) {
+        modeButtons[i].addEventListener('click', function () {
+            if (this.disabled) return;
+            setMode(this.getAttribute('data-mode'));
+        });
+    }
+
+    var recTabs = document.querySelectorAll('.wd-rec-tab');
+    var recDetails = document.querySelectorAll('.wd-rec-detail');
+    var recSearchInput = document.getElementById('wd-rec-search');
+    var recSearchEmpty = document.getElementById('wd-rec-search-empty');
+    function isRecTabVisible(tabBtn) {
+        return !!tabBtn && tabBtn.style.display !== 'none';
+    }
+    function getFirstVisibleRecTab() {
+        for (var ti = 0; ti < recTabs.length; ti++) {
+            if (isRecTabVisible(recTabs[ti])) return recTabs[ti];
+        }
+        return null;
+    }
+    function getActiveVisibleRecTab() {
+        for (var ti = 0; ti < recTabs.length; ti++) {
+            if (recTabs[ti].classList.contains('is-active') && isRecTabVisible(recTabs[ti])) return recTabs[ti];
+        }
+        return null;
+    }
+    function activateRecommendationByTab(tabBtn) {
+        if (!isRecTabVisible(tabBtn)) return;
+        var recId = tabBtn.getAttribute('data-rec-id');
+        for (var ti = 0; ti < recTabs.length; ti++) {
+            recTabs[ti].classList.toggle('is-active', recTabs[ti] === tabBtn);
+        }
+        for (var dj = 0; dj < recDetails.length; dj++) {
+            recDetails[dj].classList.toggle('is-active', recDetails[dj].getAttribute('data-rec-id') === recId);
+        }
+        requestAnimationFrame(updateActiveRecommendationSelectedColumnBg);
+    }
+
+    function applyRecommendationFilter(rawKeyword) {
+        var keyword = (rawKeyword || '').trim().toLowerCase();
+        var visibleCount = 0;
+        for (var ti = 0; ti < recTabs.length; ti++) {
+            var tab = recTabs[ti];
+            var searchText = (tab.getAttribute('data-search') || tab.textContent || '').toLowerCase();
+            var matched = !keyword || searchText.indexOf(keyword) !== -1;
+            tab.style.display = matched ? '' : 'none';
+            if (matched) visibleCount += 1;
+        }
+        if (recSearchEmpty) {
+            recSearchEmpty.style.display = visibleCount > 0 ? 'none' : 'block';
+        }
+        var activeTab = getActiveVisibleRecTab();
+        if (activeTab) {
+            activateRecommendationByTab(activeTab);
+            return;
+        }
+        var firstVisible = getFirstVisibleRecTab();
+        if (firstVisible) {
+            activateRecommendationByTab(firstVisible);
+            return;
+        }
+        for (var dj = 0; dj < recDetails.length; dj++) {
+            recDetails[dj].classList.remove('is-active');
+        }
+    }
+
+    for (var k = 0; k < recTabs.length; k++) {
+        recTabs[k].addEventListener('click', function () {
+            if (!isRecTabVisible(this)) return;
+            activateRecommendationByTab(this);
+        });
+    }
+    if (recTabs.length > 0) {
+        var initTab = recTabs[0];
+        for (var m = 0; m < recTabs.length; m++) {
+            if (recTabs[m].classList.contains('is-active')) {
+                initTab = recTabs[m];
+                break;
+            }
+        }
+        activateRecommendationByTab(initTab);
+    }
+    if (recSearchInput) {
+        recSearchInput.addEventListener('input', function () {
+            applyRecommendationFilter(this.value);
+        });
+        recSearchInput.addEventListener('keydown', function (evt) {
+            if (evt.key === 'Escape') {
+                this.value = '';
+                applyRecommendationFilter('');
+            }
+        });
+        applyRecommendationFilter(recSearchInput.value || '');
+    }
+    window.addEventListener('resize', function () {
+        updateActiveRecommendationSelectedColumnBg();
+    });
+
+    function getTierOptionById(tierValue, optionIdValue) {
+        var tierNum = Number(tierValue);
+        var optionNum = Number(optionIdValue);
+        if (!tierNum || !optionNum) return null;
+        var opts = tiersData[String(tierNum)] || [];
+        for (var i = 0; i < opts.length; i++) {
+            if (Number(opts[i].id) === optionNum) return opts[i];
+        }
+        return null;
+    }
+
+    var recTooltipTargets = document.querySelectorAll('.wd-rec-tooltip-target');
+    for (var n = 0; n < recTooltipTargets.length; n++) {
+        (function (target) {
+            target.addEventListener('mouseenter', function (evt) {
+                var detail = target.closest('.wd-rec-detail');
+                if (!detail || !detail.classList.contains('is-active')) return;
+                var tier = target.getAttribute('data-tier');
+                var optionId = target.getAttribute('data-option-id');
+                var opt = getTierOptionById(tier, optionId);
+                if (!opt) return;
+                showTierTooltip(opt, evt.clientX, evt.clientY);
+            });
+            target.addEventListener('mousemove', function (evt) {
+                if (tooltipEl.style.display === 'none') return;
+                moveTooltip(evt.clientX, evt.clientY);
+            });
+            target.addEventListener('mouseleave', function () {
+                hideTooltip();
+            });
+        })(recTooltipTargets[n]);
+    }
+
+    function focusTierReason(detail, tier) {
+        if (!detail || !tier) return;
+        var blocks = detail.querySelectorAll('.wd-rec-tier-block');
+        for (var i = 0; i < blocks.length; i++) {
+            blocks[i].classList.remove('highlight');
+        }
+        var target = detail.querySelector('.wd-rec-tier-block[data-tier="' + tier + '"]');
+        if (!target) return;
+        target.classList.add('highlight');
+        var articleBody = detail.querySelector('.wd-rec-article-body');
+        if (!articleBody) return;
+        var bodyRect = articleBody.getBoundingClientRect();
+        var targetRect = target.getBoundingClientRect();
+        var nextTop = articleBody.scrollTop + (targetRect.top - bodyRect.top) - 12;
+        articleBody.scrollTo({
+            top: Math.max(nextTop, 0),
+            behavior: 'smooth'
+        });
+    }
+
+    document.addEventListener('click', function (evt) {
+        var row = evt.target.closest('.wd-rec-detail-tier-row');
+        if (!row) return;
+        var detail = row.closest('.wd-rec-detail');
+        if (!detail || !detail.classList.contains('is-active')) return;
+        var tier = row.getAttribute('data-tier');
+        if (!tier) return;
+        focusTierReason(detail, tier);
+    });
+    setMode('simulate');
 
     buildTierGrid();
     updateOverclockUI();

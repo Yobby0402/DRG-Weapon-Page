@@ -1,0 +1,1346 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>死亡标记 - M1000经典型步枪</title>
+    <style>
+        :root {
+            --bg-dark: #736951;
+            --bg-card: #252930;
+            --accent: #c9a227;
+            --text: #e8e6e3;
+            --text-muted: #9a9a9a;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #736951;
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+        }
+        body.page-weapon-detail { overflow: hidden; height: 100vh; }
+        body.page-weapon-detail main { overflow: hidden; height: calc(100vh - 120px); padding: 0; max-width: none; }
+        .container { max-width: 960px; margin: 0 auto; padding: 1rem; background: transparent; }
+        header {
+            background: #736951;
+            padding: 0.75rem 1rem;
+            border-bottom: 2px solid var(--accent);
+        }
+        header .container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+        }
+        .site-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .site-nav a {
+            color: var(--accent);
+            text-decoration: none;
+            border: 1px solid transparent;
+            border-radius: 999px;
+            padding: 0.32rem 0.78rem;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .site-nav a:hover {
+            text-decoration: none;
+            background: rgba(201, 162, 39, 0.14);
+            border-color: rgba(201, 162, 39, 0.35);
+        }
+        .site-nav a.is-active {
+            background: rgba(201, 162, 39, 0.2);
+            border-color: rgba(201, 162, 39, 0.58);
+            color: #f4dca0;
+        }
+        h1, h2 { color: var(--accent); }
+        .card {
+            background: rgba(40, 42, 48, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        a.card-link {
+            display: block;
+            color: inherit;
+            text-decoration: none;
+            border-radius: 8px;
+            padding: 1rem;
+            transition: background 0.2s;
+        }
+        a.card-link:hover { background: rgba(201, 162, 39, 0.15); }
+        .tag { display: inline-block; background: rgba(201, 162, 39, 0.3); padding: 0.2rem 0.5rem; border-radius: 4px; margin-right: 0.25rem; font-size: 0.85rem; }
+        .weapon-tier-icon { width: 40px; height: 40px; object-fit: contain; vertical-align: middle; border-radius: 6px; background: rgba(40, 42, 48, 0.65); padding: 3px; }
+        footer { text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 1rem; background: #736951; }
+        body.has-disclaimer-open { overflow: hidden; }
+        .site-disclaimer-modal[hidden] { display: none; }
+        .site-disclaimer-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .site-disclaimer-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(2px);
+        }
+        .site-disclaimer-card {
+            position: relative;
+            width: min(760px, 96vw);
+            max-height: 90vh;
+            overflow: auto;
+            background: #1f2127;
+            border: 1px solid rgba(201, 162, 39, 0.45);
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            padding: 1.2rem 1.3rem;
+        }
+        .site-disclaimer-card h2 {
+            margin: 0 0 0.7rem;
+            font-size: 1.25rem;
+            color: var(--accent);
+        }
+        .site-disclaimer-card p {
+            margin: 0.45rem 0;
+            line-height: 1.6;
+            color: var(--text);
+        }
+        .site-disclaimer-actions {
+            display: flex;
+            gap: 0.6rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+        .site-disclaimer-btn {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 0.55rem 0.95rem;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .site-disclaimer-btn.accept {
+            background: var(--accent);
+            color: #121212;
+            border-color: transparent;
+            font-weight: bold;
+        }
+        .site-disclaimer-btn.decline {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+        }
+        @media (min-width: 2560px) {
+            body { font-size: 18px; }
+            header { padding: 1rem 1.5rem; font-size: 1.1rem; }
+        }
+        @media (min-width: 3200px) {
+            body { font-size: 20px; }
+            header { padding: 1.2rem 2rem; font-size: 1.2rem; }
+        }
+        
+<style>
+    body.page-weapon-detail main {
+        display: flex;
+        flex-direction: column;
+        background: #736951;
+    }
+
+    body.page-weapon-detail main .wd-layout {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .wd-layout {
+        display: flex;
+        flex-wrap: nowrap;
+        height: 100%;
+        min-height: 0;
+    }
+
+    /* === 左侧：武器展示 + 加点网格 + 超频 (40%) === */
+    .wd-left {
+        position: relative;
+        flex: 0 0 40%;
+        min-width: 280px;
+        display: flex;
+        flex-direction: column;
+        padding: 0.5rem;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    /* 武器名称 */
+    .wd-name {
+        text-align: center;
+        font-size: 1.15rem;
+        margin: 0 0 0.25rem;
+        color: var(--accent);
+        flex-shrink: 0;
+    }
+
+    /* 武器图片 + 属性面板 */
+    .wd-weapon-row {
+        display: flex;
+        align-items: stretch;
+        gap: 0.5rem;
+        flex: 0 0 auto;
+        max-height: 28%;
+        min-height: 80px;
+    }
+
+    .wd-pic-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wd-pic-wrap img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    .wd-info-btn {
+        position: absolute;
+        left: 4px;
+        bottom: 4px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #1a1d23;
+        border: none;
+        cursor: pointer;
+        font-size: 0.85rem;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wd-info-btn:hover {
+        filter: brightness(1.1);
+    }
+
+    .wd-desc {
+        position: absolute;
+        left: 4px;
+        bottom: 34px;
+        max-width: 260px;
+        padding: 0.5rem 0.7rem;
+        background: rgba(50, 50, 55, 0.3);
+        border-radius: 6px;
+        font-size: 0.95rem;
+        color: var(--text);
+        display: none;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        line-height: 1.45;
+        z-index: 20;
+    }
+
+    .wd-desc.visible {
+        display: block;
+    }
+
+    /* 属性面板 - 在图片右侧 */
+    .wd-attr {
+        flex: 0 0 auto;
+        min-width: 160px;
+        max-width: 220px;
+        padding: 0.4rem 0.6rem;
+        background: rgba(0, 0, 0, 0.85);
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        overflow-y: auto;
+        align-self: stretch;
+    }
+
+    .wd-attr table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+    }
+
+    .wd-attr td {
+        padding: 0.15rem 0.3rem;
+        vertical-align: middle;
+    }
+
+    .wd-attr .wd-attr-name {
+        color: var(--text-muted);
+        text-align: left;
+    }
+
+    .wd-attr .wd-attr-val {
+        color: var(--text);
+        text-align: right;
+    }
+
+    /* 加点网格 */
+    .wd-tier-section {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        margin: 0.3rem 0;
+    }
+
+    .wd-tier-header {
+        background: var(--accent);
+        color: #000;
+        padding: 0.25rem 0.5rem;
+        font-weight: bold;
+        text-align: left;
+        flex-shrink: 0;
+        margin-bottom: 0.25rem;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .wd-tier-header .wd-build-code {
+        font-size: 0.85rem;
+        font-weight: bold;
+        color: #1a1d23;
+        letter-spacing: 0.12em;
+    }
+
+    .wd-tier-grid {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.25rem 0.4rem;
+    }
+
+    #wd-tier-grid-wrap {
+        position: relative;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        padding: 0.25rem 0.4rem;
+    }
+
+    .wd-tier-first-col-bg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        background: rgba(25, 27, 32, 0.85);
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .wd-tier-grid-inner {
+        position: relative;
+        z-index: 1;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .wd-tier-row {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 2%;
+        flex: 0 0 auto;
+        height: min(55px, 6.5vh);
+        position: relative;
+        z-index: 1;
+        cursor: pointer;
+    }
+
+    .wd-tier-row:hover {
+        filter: brightness(1.08);
+    }
+
+    .wd-tier-row .wd-hex-wrap {
+        position: relative;
+        display: flex;
+        flex-shrink: 0;
+        height: 100%;
+        width: auto;
+        max-width: 100%;
+        aspect-ratio: 72/50;
+    }
+
+    .wd-tier-row .wd-hex-wrap .wd-hex {
+        height: 100%;
+        width: 100%;
+        max-height: 100%;
+        position: relative;
+        z-index: 1;
+    }
+
+    .wd-tier-row .wd-hex-wrap.wd-hex-slot-selected .wd-hex {
+        background: rgba(25, 27, 32, 0.9);
+    }
+
+    .wd-tier-row .wd-hex-wrap.wd-hex-slot-option .wd-hex {
+        background: rgba(50, 52, 58, 0.35);
+        filter: brightness(0.7);
+    }
+
+    .wd-tier-row .wd-hex-wrap.selected::before {
+        content: '';
+        position: absolute;
+        left: -5px;
+        right: -5px;
+        top: -5px;
+        bottom: -5px;
+        background: var(--accent);
+        clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+        z-index: 0;
+        box-shadow: 0 0 12px rgba(201, 162, 39, 0.9);
+    }
+
+    .wd-tier-row .wd-hex-wrap.selected .wd-hex {
+        box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.95) inset;
+        filter: brightness(1);
+    }
+
+    .wd-tier-row.active-tier {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    /* 超频区域 */
+    .wd-overclock-section {
+        flex: 0 0 auto;
+        min-height: 80px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 0.5rem 0.5rem;
+        gap: 0.8rem;
+    }
+
+    .wd-overclock-hex-wrap {
+        flex-shrink: 0;
+        position: relative;
+        width: 80px;
+        height: 80px;
+        --oc-color: #6bcf7b;
+    }
+
+    .wd-overclock-hex {
+        position: relative;
+        z-index: 1;
+        width: calc(100% - 10px);
+        height: calc(100% - 10px);
+        margin: 5px;
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wd-overclock-hex-wrap::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--oc-color);
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        z-index: 0;
+        opacity: 0.92;
+    }
+
+    .wd-overclock-hex img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-overclock-hex-wrap.oc-type-clean { --oc-color: #6bcf7b; }
+    .wd-overclock-hex-wrap.oc-type-balanced { --oc-color: #d4a843; }
+    .wd-overclock-hex-wrap.oc-type-unstable { --oc-color: #e06c75; }
+
+    .wd-overclock-desc {
+        flex: 1;
+        min-width: 0;
+        font-size: 1.1rem;
+        color: var(--text-muted);
+        line-height: 1.45;
+    }
+
+    .wd-hex {
+        width: auto;
+        height: 100%;
+        max-width: 100%;
+        aspect-ratio: 72/50;
+        clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wd-hex img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wd-hex-placeholder-inner {
+        display: block;
+        width: 100%;
+        padding-bottom: 69.44%;
+    }
+
+    /* Tooltip */
+    .wd-tooltip {
+        position: fixed;
+        z-index: 200;
+        max-width: 320px;
+        padding: 0.6rem 0.8rem;
+        background: #000;
+        border: 1px solid var(--accent);
+        border-radius: 8px;
+        pointer-events: none;
+        font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        color: var(--text);
+    }
+
+    .wd-tt-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .wd-tt-icon {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border-radius: 6px;
+        background: #fff;
+        padding: 0;
+    }
+
+    .wd-tt-titles {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .wd-tt-name {
+        font-size: 1.1rem;
+        line-height: 1.25;
+        color: #f3d34a;
+        font-weight: 700;
+    }
+
+    .wd-tt-prop {
+        font-size: 0.8rem;
+        line-height: 1.2;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    .wd-tt-desc {
+        font-size: 0.9rem;
+        color: var(--text);
+        margin-top: 6px;
+        line-height: 1.35;
+    }
+
+    .wd-tt-entry {
+        font-size: 0.8rem;
+        color: #f3ddbf;
+        margin-top: 6px;
+        line-height: 1.3;
+        background: rgba(90, 58, 24, 0.9);
+        padding: 4px 8px;
+        border-radius: 6px;
+    }
+
+    /* === 右侧：文章内容 (60%) === */
+    .wd-right {
+        flex: 0 0 60%;
+        min-width: 300px;
+        padding: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        box-shadow: -4px 0 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .rec-article {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 1rem 1.5rem;
+    }
+
+    .rec-article h1.rec-title {
+        font-size: 1.25rem;
+        color: var(--accent);
+        margin: 0 0 0.5rem;
+        line-height: 1.35;
+    }
+
+    .rec-article .rec-subtitle {
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        margin: 0 0 0.6rem;
+        line-height: 1.4;
+    }
+
+    .rec-article .rec-tags {
+        margin-bottom: 0.6rem;
+    }
+
+    .rec-article .rec-tags .tag {
+        margin-right: 0.3rem;
+        margin-bottom: 0.2rem;
+    }
+
+    .rec-article .rec-missions {
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        margin: 0.3rem 0 0.6rem;
+    }
+
+    .rec-article .rec-divider {
+        border: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        margin: 0.6rem 0;
+    }
+
+    /* 超频详情 */
+    .rec-overclock-detail {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.6rem;
+        background: rgba(25, 27, 32, 0.5);
+        border-radius: 6px;
+        margin-bottom: 0.6rem;
+    }
+
+    .rec-oc-hex {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        overflow: hidden;
+        background: rgba(30, 32, 38, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .rec-oc-hex img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+    }
+
+    .rec-oc-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .rec-oc-name {
+        font-size: 0.95rem;
+        color: var(--text);
+        font-weight: bold;
+    }
+
+    .rec-oc-type {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    .rec-oc-desc {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        line-height: 1.4;
+        margin-top: 0.15rem;
+    }
+
+    .rec-oc-traits {
+        margin-top: 0.3rem;
+    }
+
+    .rec-oc-trait {
+        font-size: 0.85rem;
+        line-height: 1.5;
+    }
+
+    .rec-oc-trait.trait-positive {
+        color: #6bcf7b;
+    }
+
+    .rec-oc-trait.trait-negative {
+        color: #e06c75;
+    }
+
+    /* 加点原因 */
+    .rec-tier-block {
+        padding: 0.5rem 0.75rem;
+        margin: 0.3rem 0;
+        border-left: 3px solid transparent;
+        border-radius: 4px;
+        transition: border-color 0.25s, background 0.25s;
+    }
+
+    .rec-tier-block.highlight {
+        border-left-color: var(--accent);
+        background: rgba(201, 162, 39, 0.12);
+    }
+
+    .rec-tier-block strong {
+        color: var(--accent);
+    }
+
+    .markdown-body {
+        font-size: 0.95rem;
+        line-height: 1.55;
+    }
+
+    .markdown-body p {
+        margin: 0.35rem 0;
+    }
+
+    .markdown-body ul,
+    .markdown-body ol {
+        margin: 0.35rem 0;
+        padding-left: 1.25rem;
+    }
+
+    .markdown-body h2 {
+        font-size: 1.05rem;
+        color: var(--accent);
+        margin: 0.75rem 0 0.35rem;
+    }
+
+    .markdown-body h2:first-child {
+        margin-top: 0;
+    }
+
+    .rec-section-title {
+        font-size: 1.05rem;
+        color: var(--accent);
+        font-weight: bold;
+        margin: 0.4rem 0 0.3rem;
+    }
+
+    /* 高分辨率 / 4K 大屏 */
+    @media (min-width: 2560px) {
+        .wd-name {
+            font-size: 2rem;
+        }
+
+        .rec-hex {
+            height: 100%;
+            max-height: 110px;
+        }
+
+        .rec-article {
+            font-size: 1.15rem;
+        }
+
+        .rec-article h2 {
+            font-size: 1.5rem;
+        }
+
+        .rec-build-code span {
+            font-size: 2.4rem;
+        }
+
+        .wd-attr table {
+            font-size: 1.15rem;
+        }
+
+        .rec-nav-bar {
+            font-size: 1.05rem;
+        }
+
+        .rec-nav-bar a {
+            font-size: 1.05rem;
+        }
+    }
+
+    @media (min-width: 3200px) {
+        .wd-name {
+            font-size: 2.4rem;
+        }
+
+        .rec-article {
+            font-size: 1.3rem;
+        }
+
+        .wd-attr table {
+            font-size: 1.3rem;
+        }
+    }
+
+    /* 响应式适配 */
+    @media (max-width: 1024px) {
+        .wd-left {
+            flex: 0 0 45%;
+        }
+
+        .wd-right {
+            flex: 0 0 55%;
+        }
+
+        .wd-attr {
+            min-width: 140px;
+            max-width: 180px;
+        }
+
+        .wd-attr table {
+            font-size: 0.75rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        body.page-weapon-detail {
+            overflow: auto;
+            height: auto;
+        }
+
+        body.page-weapon-detail main {
+            overflow: auto;
+            height: auto;
+        }
+
+        .wd-layout {
+            flex-direction: column;
+            height: auto;
+            overflow: visible;
+        }
+
+        .wd-left {
+            flex: 0 0 auto;
+            min-width: 0;
+            max-height: 55vh;
+        }
+
+        .wd-right {
+            flex: 0 0 auto;
+            min-width: 0;
+            box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .rec-article {
+            overflow: visible;
+        }
+
+        .wd-weapon-row {
+            max-height: none;
+        }
+
+        .wd-attr {
+            max-width: 200px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .wd-weapon-row {
+            flex-direction: column;
+        }
+
+        .wd-attr {
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        .wd-name {
+            font-size: 1rem;
+        }
+
+        .wd-left {
+            padding: 0.4rem;
+        }
+
+        .rec-article {
+            padding: 0.75rem;
+        }
+    }
+
+    .rec-nav-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.35rem 0.75rem;
+        background: rgba(0, 0, 0, 0.25);
+        flex-shrink: 0;
+    }
+
+    .rec-nav-bar a {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.9rem;
+    }
+
+    .rec-nav-bar a:hover {
+        text-decoration: underline;
+    }
+
+    .rec-nav-bar span {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+</style>
+
+    </style>
+</head>
+<body class="page-weapon-detail">
+    <header>
+        <div class="container">
+            
+            <nav class="site-nav" aria-label="主导航">
+                <a href="/DRG/" class="is-active">武器加点</a>
+                
+                <a href="/DRG/task-combo/" class="">任务搭配</a>
+                <a href="/DRG/diy-peripherals/" class="">自制外设</a>
+                
+            </nav>
+        </div>
+    </header>
+    <main class="container">
+        
+<div class="rec-nav-bar">
+    <a href="/DRG/weapon/2/">M1000经典型步枪</a>
+    <span>&rsaquo;</span>
+    <a href="/DRG/weapon/2/recommendations/">加点推荐</a>
+    <span>&rsaquo;</span>
+    <span>死亡标记</span>
+</div>
+<div class="wd-layout">
+    
+    <div class="wd-left">
+        <h1 class="wd-name">M1000经典型步枪</h1>
+        <div class="wd-weapon-row">
+            <div class="wd-pic-wrap">
+                
+                <img src="/DRG/assets/weapons/wpimg_03.png" alt="M1000经典型步枪">
+                
+                <button type="button" class="wd-info-btn" id="wd-info-btn" aria-label="描述">i</button>
+                <div class="wd-desc" id="wd-desc">深岩银河集团的制式精密步枪M1000的原型可以追溯到数百年前，且整体改动不大，仍保有高伤害，可观的射速.....和清脆的那声&#34;叮”。属于&#34;没有实质问题不要画蛇添足”的典型范例。</div>
+            </div>
+            <div class="wd-attr" id="wd-attr">
+                <table>
+                    <tbody id="wd-attr-tbody">
+                        
+                        <tr>
+                            <td class="wd-attr-name">伤害</td>
+                            <td class="wd-attr-val">65</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">瞄准射击伤害加成</td>
+                            <td class="wd-attr-val">-98%</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">最大备弹量</td>
+                            <td class="wd-attr-val">96</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">弹匣容量</td>
+                            <td class="wd-attr-val">12</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">射速</td>
+                            <td class="wd-attr-val">4</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">换弹时间</td>
+                            <td class="wd-attr-val">2.5</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">护甲破坏</td>
+                            <td class="wd-attr-val">250%</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">瞄准模式移速</td>
+                            <td class="wd-attr-val">30%</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">最大贯穿数</td>
+                            <td class="wd-attr-val">3</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">瞄准射击击晕几率</td>
+                            <td class="wd-attr-val">100%</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">瞄准速度</td>
+                            <td class="wd-attr-val">119%</td>
+                        </tr>
+                        
+                        <tr>
+                            <td class="wd-attr-name">瞄准射击弱化 伤害加成</td>
+                            <td class="wd-attr-val">55</td>
+                        </tr>
+                        
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="wd-tier-section">
+            <div class="wd-tier-header">
+                <span>改装项目</span>
+                <span class="wd-build-code">23211</span>
+            </div>
+            <div class="wd-tier-grid" id="wd-tier-grid-wrap">
+                <div class="wd-tier-first-col-bg" id="wd-tier-first-col-bg" aria-hidden="true"></div>
+                <div class="wd-tier-grid-inner" id="wd-tier-grid"></div>
+            </div>
+        </div>
+        <div class="wd-overclock-section">
+            <div class="wd-overclock-hex-wrap" id="wd-overclock-wrap">
+                <div class="wd-overclock-hex" id="wd-overclock-hex"></div>
+            </div>
+            <div class="wd-overclock-desc" id="wd-overclock-desc"></div>
+        </div>
+    </div>
+
+    
+    <div class="wd-right">
+        <div class="rec-article" id="rec-article">
+            <h1 class="rec-title">死亡标记</h1>
+            
+            <p class="rec-subtitle">T1辅助模组，为什么是T1，因为不是T0</p>
+            
+            
+            <p class="rec-subtitle">文章：死亡标记</p>
+            
+            
+            <div class="rec-tags"><span class="tag">辅助</span>
+            </div>
+            
+            
+            <p class="rec-missions">适用任务：采矿探险、虫蛋收集、重型探采、就地精炼、搜救行动、定点提取、深层扫描、执勤护送、消灭任务、设施破坏</p>
+            
+
+            
+            <hr class="rec-divider">
+            <div class="rec-overclock-detail">
+                <div class="rec-oc-hex">
+                    
+                    <img src="/DRG/assets/icons-mod/%E5%BC%B1%E7%82%B9%E4%BC%A4%E5%AE%B3%E5%8A%A0%E6%88%90.png" alt="死亡标记">
+                    
+                </div>
+                <div class="rec-oc-text">
+                    <div class="rec-oc-name">死亡标记</div>
+                    
+                    <div class="rec-oc-type">不稳定超频模组</div>
+                    
+                    
+                    <div class="rec-oc-desc">瞄准射击将射出装载炎症催化剂的毒镖，使被命中的敌人短时间内受到更多伤害。虽然瞄准所需时间缩短不少，但毒镖的伤害可以说是微乎其微，瞄准射击所需的弹药量增加，可装载的子弹量也受到影响。</div>
+                    
+                    
+                    <div class="rec-oc-traits">
+                        
+                        <div class="rec-oc-trait trait-positive">
+                            ▲ 瞄准射击会使敌人短时间内受到更多伤害
+                        </div>
+                        
+                        <div class="rec-oc-trait trait-positive">
+                            ▲ 提升瞄准速度
+                        </div>
+                        
+                        <div class="rec-oc-trait trait-negative">
+                            ▼ 提升瞄准射击的弹药消耗并减少弹匣容量
+                        </div>
+                        
+                        <div class="rec-oc-trait trait-negative">
+                            ▼ 瞄准射击的伤害近乎为零
+                        </div>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+            
+
+            
+            <hr class="rec-divider">
+            <div class="rec-section-title">各加点选择原因</div>
+            
+            
+            
+            <div class="rec-tier-block" id="rec-tier-block-1" data-tier="1">
+                <strong>第 1 项：</strong>
+                <div class="markdown-body"><p>加伤害，以便自己出伤。</p></div>
+            </div>
+            
+            
+            
+            
+            <div class="rec-tier-block" id="rec-tier-block-2" data-tier="2">
+                <strong>第 2 项：</strong>
+                <div class="markdown-body"><p>也可以加瞄准速度，因为即便击中护甲也可以触发加成（未验证）。</p></div>
+            </div>
+            
+            
+            
+            
+            <div class="rec-tier-block" id="rec-tier-block-3" data-tier="3">
+                <strong>第 3 项：</strong>
+                <div class="markdown-body"><p>因为瞄准伤害已经降低所以点弹匣加成。</p></div>
+            </div>
+            
+            
+            
+            
+            
+            
+            
+            <div class="rec-tier-block" id="rec-tier-block-5" data-tier="5">
+                <strong>第 5 项：</strong>
+                <div class="markdown-body"><p>加击晕可以方便后续输出。</p></div>
+            </div>
+            
+            
+            
+
+            
+            <hr class="rec-divider">
+            <div class="markdown-body"><h1>辅助模组</h1>
+<p>根据官方说明，可以同时标记多个目标，方法是同时瞄准射击多个目标或者点穿透。根据官方说明，即使击中重甲，减益效果也会生效。</p>
+<p>此外会瞄准射击会标记击中的目标，但是只会标记击中的最后一个，标记也会使博斯科攻击这个目标。</p>
+<p><a href="https://deeprockgalactic.wiki.gg/wiki/M1000_Classic">WIKI说明</a></p>
+<h1>输出手法</h1>
+<p>先瞄准射击，后队友集火，或者自己输出。</p></div>
+            
+        </div>
+    </div>
+</div>
+
+<div class="wd-tooltip" id="wd-tooltip" style="display:none;"></div>
+
+<script type="application/json" id="rec-page-config">{"iconsBaseUrl": "/DRG/assets/icons-mod/", "overclockId": 11, "overclocksBaseUrl": "/DRG/assets/icons-mod/", "overclocksData": [{"description": "\u901a\u8fc7\u53bb\u6389\u5f39\u5939\u4e0a\u4e0d\u5fc5\u8981\u7684\u91cd\u91cf\uff0c\u5728\u4e3a\u5f39\u836f\u521b\u9020\u66f4\u591a\u7a7a\u95f4\u7684\u540c\u65f6\u63d0\u5347\u6362\u5f39\u901f\u5ea6\u3002", "effect": [{"attr": "\u5f39\u5323\u5bb9\u91cf", "change": "increase", "dataType": "float", "op": "modify", "value": 2}, {"attr": "\u6362\u5f39\u65f6\u95f4", "change": "decrease", "dataType": "float", "op": "modify", "value": 0.2}], "icon_url": "\u5f39\u5323\u5bb9\u91cf.png", "id": 7, "name_cn": "\u7cbe\u7b80\u5f39\u5939", "overclock_type": "clean", "traits": [{"positive": true, "text": "\u63d0\u5347\u5f39\u5323\u5bb9\u91cf"}, {"positive": true, "text": "\u66f4\u5feb\u7684\u6362\u5f39\u901f\u5ea6"}]}, {"description": "\u7a7a\u4e2d\u4f7f\u7528\u7784\u51c6\u6a21\u5f0f\u65f6\u77ed\u6682\u51cf\u7f13\u4e0b\u843d\u901f\u5ea6\u3002", "effect": [{"op": "add", "text": "\u7a7a\u4e2d\u7784\u51c6\u5c04\u51fb\u65f6\u51cf\u6162\u4e0b\u843d\u901f\u5ea6", "textOnly": true}], "icon_url": "\u4e13\u6ce8\u60ac\u505c.png", "id": 8, "name_cn": "\u4e13\u6ce8\u60ac\u505c", "overclock_type": "clean", "traits": [{"positive": true, "text": "\u7a7a\u4e2d\u4f7f\u7528\u7784\u51c6\u6a21\u5f0f\u65f6\u77ed\u6682\u51cf\u7f13\u4e0b\u843d\u901f\u5ea6"}]}, {"description": "\u4e0d\u7528\u653e\u6162\u811a\u6b65\u5c31\u80fd\u7784\u51c6\u800c\u4e14\u7784\u51c6\u66f4\u5feb\uff0c\u4f46\u662f\u8fd9\u4e9b\u82b1\u54e8\u79d1\u6280\u9650\u5236\u4e86\u4f60\u6362\u5f39\u7684\u901f\u5ea6\u3002", "effect": [{"attr": "\u6362\u5f39\u65f6\u95f4", "change": "increase", "dataType": "float", "op": "modify", "value": 0.5}, {"attr": "\u7784\u51c6\u901f\u5ea6", "dataType": "percent", "fromValue": 100, "op": "add", "value": 119}, {"attr": "\u7784\u51c6\u6a21\u5f0f\u79fb\u901f", "change": "increase", "dataType": "percent", "op": "modify", "value": 70}], "icon_url": "\u79fb\u52a8\u901f\u5ea6.png", "id": 9, "name_cn": "\u4e3b\u52a8\u7a33\u5b9a", "overclock_type": "balanced", "traits": [{"positive": true, "text": "\u7784\u51c6\u6a21\u5f0f\u4e0d\u53d7\u79fb\u901f\u60e9\u7f5a"}, {"positive": true, "text": "\u66f4\u5feb\u7684\u7784\u51c6\u901f\u5ea6"}, {"positive": false, "text": "\u66f4\u957f\u7684\u6362\u5f39\u65f6\u95f4"}]}, {"description": "\u7ecf\u8fc7\u91cd\u8c03\u914d\u91cd\u3001\u52a0\u5927\u6563\u70ed\u53e3\u3001\u91cd\u5851\u63e1\u628a\u9020\u578b\u7684\u6b65\u67aa\uff0c\u642d\u914d\u4e2d\u95f4\u5a01\u529b\u5f39\uff0c\u4f60\u5c31\u83b7\u5f97\u4e86\u4e00\u628a\u4f24\u5bb3\u66f4\u4f4e\uff0c\u4f46\u64cd\u63a7\u6027\u66f4\u4e3a\u4f18\u5f02\u3001\u66f4\u9002\u5408\u5feb\u901f\u8fde\u7eed\u8170\u5c04\u7684\u6b65\u67aa\u3002\u4f60\u80fd\u643a\u5e26\u7684\u5f39\u836f\u4e5f\u53d8\u591a\u4e86\u3002", "effect": [{"attr": "\u4f24\u5bb3", "change": "decrease", "dataType": "float", "op": "modify", "value": 17}, {"attr": "\u6700\u5927\u5907\u5f39\u91cf", "change": "increase", "dataType": "float", "op": "modify", "value": 88}, {"attr": "\u5c04\u901f", "change": "increase", "dataType": "float", "op": "modify", "value": 2}, {"attr": "\u540e\u5750\u529b", "dataType": "percent", "fromValue": 100, "lowerIsBetter": true, "op": "add", "value": 50}, {"attr": "\u6563\u5e03\u589e\u5e45\u91cf", "dataType": "float", "fromValue": 100, "lowerIsBetter": true, "op": "add", "value": 90}], "icon_url": "\u7cbe\u51c6\u5ea6.png", "id": 10, "name_cn": "\u8170\u5c04\u6f6e\u4eba", "overclock_type": "balanced", "traits": [{"positive": true, "text": "\u66f4\u5feb\u4fee\u6b63\u5b50\u5f39\u6563\u5e03"}, {"positive": true, "text": "\u76f8\u5f53\u591a\u7684\u5f39\u836f"}, {"positive": false, "text": "\u964d\u4f4e\u9020\u6210\u7684\u4f24\u5bb3"}]}, {"description": "\u7784\u51c6\u5c04\u51fb\u5c06\u5c04\u51fa\u88c5\u8f7d\u708e\u75c7\u50ac\u5316\u5242\u7684\u6bd2\u9556\uff0c\u4f7f\u88ab\u547d\u4e2d\u7684\u654c\u4eba\u77ed\u65f6\u95f4\u5185\u53d7\u5230\u66f4\u591a\u4f24\u5bb3\u3002\u867d\u7136\u7784\u51c6\u6240\u9700\u65f6\u95f4\u7f29\u77ed\u4e0d\u5c11\uff0c\u4f46\u6bd2\u9556\u7684\u4f24\u5bb3\u53ef\u4ee5\u8bf4\u662f\u5fae\u4e4e\u5176\u5fae\uff0c\u7784\u51c6\u5c04\u51fb\u6240\u9700\u7684\u5f39\u836f\u91cf\u589e\u52a0\uff0c\u53ef\u88c5\u8f7d\u7684\u5b50\u5f39\u91cf\u4e5f\u53d7\u5230\u5f71\u54cd\u3002", "effect": [{"attr": "\u7784\u51c6\u5c04\u51fb\u4f24\u5bb3\u52a0\u6210", "change": "decrease", "dataType": "percent", "op": "modify", "value": 198}, {"attr": "\u5f39\u5323\u5bb9\u91cf", "change": "decrease", "dataType": "float", "op": "modify", "value": 2}, {"attr": "\u7784\u51c6\u901f\u5ea6", "dataType": "percent", "fromValue": 100, "op": "add", "value": 119}, {"attr": "\u7784\u51c6\u5c04\u51fb\u5f31\u5316 \u4f24\u5bb3\u52a0\u6210", "dataType": "float", "fromValue": 0, "op": "add", "value": 55}], "icon_url": "\u5f31\u70b9\u4f24\u5bb3\u52a0\u6210.png", "id": 11, "name_cn": "\u6b7b\u4ea1\u6807\u8bb0", "overclock_type": "unstable", "traits": [{"positive": true, "text": "\u7784\u51c6\u5c04\u51fb\u4f1a\u4f7f\u654c\u4eba\u77ed\u65f6\u95f4\u5185\u53d7\u5230\u66f4\u591a\u4f24\u5bb3"}, {"positive": true, "text": "\u63d0\u5347\u7784\u51c6\u901f\u5ea6"}, {"positive": false, "text": "\u63d0\u5347\u7784\u51c6\u5c04\u51fb\u7684\u5f39\u836f\u6d88\u8017\u5e76\u51cf\u5c11\u5f39\u5323\u5bb9\u91cf"}, {"positive": false, "text": "\u7784\u51c6\u5c04\u51fb\u7684\u4f24\u5bb3\u8fd1\u4e4e\u4e3a\u96f6"}]}, {"description": "\u5f00\u706b\u524d\u5c06\u5f39\u836f\u8fc7\u51b7\u5374\u4ee5\u63d0\u5347\u901a\u8fc7\u7ebf\u5708\u65f6\u7684\u52a0\u901f\u5ea6\uff0c\u4ece\u800c\u5c06M1000\u7ecf\u5178\u578b\u6b65\u67aa\u7684\u7784\u51c6\u6a21\u5f0f\u53d1\u6325\u5230\u6781\u81f4\uff0c\u4f46\u989d\u5916\u7684\u51b7\u5374\u5242\u9650\u5236\u4e86\u4f60\u80fd\u643a\u5e26\u7684\u5f39\u836f\u6570\u91cf\u3002", "effect": [{"attr": "\u7784\u51c6\u5c04\u51fb\u4f24\u5bb3\u52a0\u6210", "change": "increase", "dataType": "percent", "op": "modify", "value": 150}, {"attr": "\u6700\u5927\u5907\u5f39\u91cf", "change": "decrease", "dataType": "float", "op": "modify", "value": 30}, {"attr": "\u5f39\u5323\u5bb9\u91cf", "change": "decrease", "dataType": "float", "op": "modify", "value": 2}, {"attr": "\u7784\u51c6\u901f\u5ea6", "dataType": "percent", "fromValue": 100, "op": "add", "value": 60}, {"attr": "\u7784\u51c6\u6a21\u5f0f\u79fb\u901f", "change": "decrease", "dataType": "percent", "op": "modify", "value": 30}], "icon_url": "\u4f24\u5bb3.png", "id": 12, "name_cn": "\u8fc7\u51b7\u67aa\u819b", "overclock_type": "unstable", "traits": [{"positive": true, "text": "\u5927\u5e45\u63d0\u5347\u7784\u51c6\u5c04\u51fb\u7684\u4f24\u5bb3\u52a0\u6210"}, {"positive": true, "text": "\u589e\u5f3a\u7784\u51c6\u5c04\u51fb\u7684\u5f31\u70b9\u4f24\u5bb3\u52a0\u6210"}, {"positive": false, "text": "\u663e\u8457\u51cf\u5c11\u5907\u5f39\u91cf"}, {"positive": false, "text": "\u964d\u4f4e\u7784\u51c6\u901f\u5ea6\u4e14\u7784\u51c6\u65f6\u65e0\u6cd5\u79fb\u52a8"}]}, {"description": "\u5185\u7f6e\u5728\u94dc\u5236\u5f39\u5934\u91cc\u7684\u7535\u5bb9\u80fd\u643a\u5e26\u7784\u51c6\u5c04\u51fb\u6240\u4f7f\u7528\u7684\u7535\u78c1\u7ebf\u5708\u4ea7\u751f\u7684\u7535\u8377\uff0c\u547d\u4e2d\u76ee\u6807\u65f6\u4f1a\u4f7f\u5176\u89e6\u7535\uff0c\u4ee3\u4ef7\u662f\u7784\u51c6\u5c04\u51fb\u4f24\u5bb3\u52a0\u6210\u964d\u4f4e\u3002", "effect": [{"attr": "\u7784\u51c6\u5c04\u51fb\u4f24\u5bb3\u52a0\u6210", "change": "decrease", "dataType": "percent", "op": "modify", "value": 25}, {"op": "add", "text": "\u7535\u51fb\u7784\u51c6", "textOnly": true}], "icon_url": "\u7535\u51fb.png", "id": 13, "name_cn": "\u7535\u51fb\u7784\u51c6", "overclock_type": "unstable", "traits": [{"positive": true, "text": "\u7784\u51c6\u5c04\u51fb\u4f1a\u4f7f\u88ab\u547d\u4e2d\u7684\u654c\u4eba\u89e6\u7535"}, {"positive": false, "text": "\u51cf\u5c11\u7784\u51c6\u5c04\u51fb\u4f24\u5bb3\u52a0\u6210"}]}], "selectedState": {"1": 14, "2": 17, "3": 19, "4": 20, "5": 22}, "tiersData": {"1": [{"description": "\u4f60\u4e0d\u5f97\u4e0d\u5c11\u5e26\u51e0\u4e2a\u4e09\u660e\u6cbb\uff0c\u4f46\u4f60\u7684\u603b\u5907\u5f39\u91cf\u589e\u52a0\u4e86!", "display_description": "\u6700\u5927\u5907\u5f39\u4e0a\u9650\u51b3\u5b9a\u4e86\u4f60\u5728\u4efb\u52a1\u5f00\u59cb\u65f6\u643a\u5e26\u7684\u5f39\u836f\u603b\u91cf\u4ee5\u53ca\u4f60\u53ef\u4ee5\u518d\u8865\u7ed9\u7684\u6700\u5927\u5f39\u836f\u6570\u91cf\u3002", "effect": [{"attr": "\u6700\u5927\u5907\u5f39\u91cf", "change": "increase", "dataType": "float", "op": "modify", "value": 40}], "entry_description": "\u6700\u5927\u5907\u5f39\u4e0a\u9650\u51b3\u5b9a\u4e86\u4f60\u5728\u4efb\u52a1\u5f00\u59cb\u65f6\u643a\u5e26\u7684\u5f39\u836f\u603b\u91cf\u4ee5\u53ca\u4f60\u53ef\u4ee5\u518d\u8865\u7ed9\u7684\u6700\u5927\u5f39\u836f\u6570\u91cf\u3002", "icon_stem": "\u603b\u5f39\u836f\u91cf", "icon_url": "\u603b\u5f39\u836f\u91cf.png", "id": 13, "name_cn": "\u6269\u5bb9\u5f39\u888b"}, {"description": "\u7814\u53d1\u90e8\u52a0\u73ed\u9020\u6210\u7684\u8eab\u4f53\u4e0e\u7cbe\u795e\u4e0a\u7684\u4f24\u5bb3\uff0c\u6362\u53d6\u4e86\u6b66\u5668\u7684\u6574\u4f53\u4f24\u5bb3\u63d0\u5347\u3002", "display_description": "\u7531\u6b66\u5668\u5bf9\u654c\u4eba\u9020\u6210\u7684\u76f4\u63a5\u4f24\u5bb3\u3002\u4f24\u5bb3\u7c7b\u578b\u6709\u5404\u79cd\u5404\u6837(\u8fd1\u6218\u3001\u52a8\u80fd\u3001\u706b\u7130\u3001\u51b0\u51bb.....)\uff0c\u4e0d\u540c\u7684\u4f24\u5bb3\u7c7b\u578b\u4f1a\u56e0\u4e3a\u5404\u79cd\u654c\u4eba\u4e0d\u540c\u7684\u5f31\u70b9\u800c\u9020\u6210\u4e0d\u4e00\u6837\u7684\u5b9e\u9645\u4f24\u5bb3\u6570\u503c\u3002", "effect": [{"attr": "\u4f24\u5bb3", "change": "increase", "dataType": "float", "op": "modify", "value": 10}], "entry_description": "\u7531\u6b66\u5668\u5bf9\u654c\u4eba\u9020\u6210\u7684\u76f4\u63a5\u4f24\u5bb3\u3002\u4f24\u5bb3\u7c7b\u578b\u6709\u5404\u79cd\u5404\u6837(\u8fd1\u6218\u3001\u52a8\u80fd\u3001\u706b\u7130\u3001\u51b0\u51bb.....)\uff0c\u4e0d\u540c\u7684\u4f24\u5bb3\u7c7b\u578b\u4f1a\u56e0\u4e3a\u5404\u79cd\u654c\u4eba\u4e0d\u540c\u7684\u5f31\u70b9\u800c\u9020\u6210\u4e0d\u4e00\u6837\u7684\u5b9e\u9645\u4f24\u5bb3\u6570\u503c\u3002", "icon_stem": "\u4f24\u5bb3", "icon_url": "\u4f24\u5bb3.png", "id": 14, "name_cn": "\u5927\u53e3\u5f84\u5f39\u836f"}], "2": [{"description": "\u7784\u51c6\u7684\u901f\u5ea6\u66f4\u5feb\u3002", "display_description": "\u5bf9\u4e8e\u4f1a\u8fc7\u70ed\u7684\u6b66\u5668\uff0c\u4e00\u4e9b\u7ec4\u4ef6\u53ef\u4ee5\u5f71\u54cd\u6b66\u5668\u4ece\u8be5\u72b6\u6001\u4e2d\u6062\u590d\u7684\u901f\u5ea6\u6216\u6b66\u5668\u6240\u80fd\u627f\u53d7\u7684\u6700\u5927\u70ed\u91cf\u3002", "effect": [{"attr": "\u7784\u51c6\u901f\u5ea6", "dataType": "percent", "fromValue": 100, "op": "add", "value": 125}], "entry_description": "\u5bf9\u4e8e\u4f1a\u8fc7\u70ed\u7684\u6b66\u5668\uff0c\u4e00\u4e9b\u7ec4\u4ef6\u53ef\u4ee5\u5f71\u54cd\u6b66\u5668\u4ece\u8be5\u72b6\u6001\u4e2d\u6062\u590d\u7684\u901f\u5ea6\u6216\u6b66\u5668\u6240\u80fd\u627f\u53d7\u7684\u6700\u5927\u70ed\u91cf\u3002", "icon_stem": "\u5145\u80fd\u901f\u5ea6", "icon_url": "\u5145\u80fd\u901f\u5ea6.png", "id": 15, "name_cn": "\u5feb\u5145\u7ebf\u5708"}, {"description": "\u63d0\u5347\u8981\u8bbe\u7cbe\u51c6\u5ea6\u548c\u7a33\u5b9a\u6027\u3002", "display_description": "\u4f7f\u7528\u8f83\u4e3a\u5f3a\u529b\u7684\u6b66\u5668\u5c04\u51fb\u65f6\u4f1a\u5bfc\u81f4\u89c6\u91ce\u79fb\u52a8\u3002\u6539\u8fdb\u540e\u5750\u529b\u5c06\u964d\u4f4e\u89c6\u91ce\u79fb\u52a8\u5e45\u5ea6\uff0c\u63d0\u5347\u6301\u7eed\u5c04\u51fb\u65f6\u7684\u547d\u4e2d\u7387\u3002", "effect": [{"attr": "\u540e\u5750\u529b", "dataType": "percent", "fromValue": 100, "lowerIsBetter": true, "op": "add", "value": 50}, {"attr": "\u6563\u5e03\u589e\u5e45\u91cf", "dataType": "percent", "fromValue": 100, "lowerIsBetter": true, "op": "add", "value": 70}], "entry_description": "\u4f7f\u7528\u8f83\u4e3a\u5f3a\u529b\u7684\u6b66\u5668\u5c04\u51fb\u65f6\u4f1a\u5bfc\u81f4\u89c6\u91ce\u79fb\u52a8\u3002\u6539\u8fdb\u540e\u5750\u529b\u5c06\u964d\u4f4e\u89c6\u91ce\u79fb\u52a8\u5e45\u5ea6\uff0c\u63d0\u5347\u6301\u7eed\u5c04\u51fb\u65f6\u7684\u547d\u4e2d\u7387\u3002", "icon_stem": "\u540e\u5750\u529b", "icon_url": "\u540e\u5750\u529b.png", "id": 16, "name_cn": "\u6539\u826f\u914d\u91cd"}, {"description": "\u62a4\u7532\u7834\u574f--\u6211\u4eec\u7684\u81ea\u8c6a\u4e4b\u4f5c\u3002\u6495\u88c2\u90a3\u4e9b\u5927\u53f7\u866b\u5b50\u7684\u9ad8\u5bc6\u5ea6\u5916\u9aa8\u9abc\u7684\u4f53\u9a8c\u5c31\u8ddf\u62bf\u9ec4\u6cb9\u4e00\u6837\uff0c\u7eb5\u4eab\u4e1d\u6ed1\u3002\u8fd8\u6709\u6bd4\u8fd9\u66f4\u68d2\u7684\u4e1c\u897f\u5417?", "display_description": "\u8bb8\u591a\u654c\u4eba\u90fd\u6709\u786c\u58f3\u62a4\u7532\uff0c\u53ef\u51cf\u5c11\u53d7\u5230\u7684\u4f24\u5bb3\u751a\u81f3\u5b8c\u5168\u9632\u5f39\u3002\u62a4\u7532\u90e8\u4f4d\u90fd\u6709\u4e00\u5b9a\u751f\u547d\u503c\u5e76\u53ef\u88ab\u4efb\u610f\u79cd\u7c7b\u7684\u4f24\u5bb3\u7834\u574f\u3002\u7136\u800c\uff0c\u5177\u6709\u7834\u7532\u80fd\u529b\u7684\u5f39\u836f\u5728\u51fb\u7834\u62a4\u7532\u65b9\u9762\u8868\u73b0\u5c24\u4e3a\u51fa\u8272\u3002", "effect": [{"attr": "\u62a4\u7532\u7834\u574f", "change": "increase", "dataType": "percent", "op": "modify", "value": 220}], "entry_description": "\u8bb8\u591a\u654c\u4eba\u90fd\u6709\u786c\u58f3\u62a4\u7532\uff0c\u53ef\u51cf\u5c11\u53d7\u5230\u7684\u4f24\u5bb3\u751a\u81f3\u5b8c\u5168\u9632\u5f39\u3002\u62a4\u7532\u90e8\u4f4d\u90fd\u6709\u4e00\u5b9a\u751f\u547d\u503c\u5e76\u53ef\u88ab\u4efb\u610f\u79cd\u7c7b\u7684\u4f24\u5bb3\u7834\u574f\u3002\u7136\u800c\uff0c\u5177\u6709\u7834\u7532\u80fd\u529b\u7684\u5f39\u836f\u5728\u51fb\u7834\u62a4\u7532\u65b9\u9762\u8868\u73b0\u5c24\u4e3a\u51fa\u8272\u3002", "icon_stem": "\u62a4\u7532\u7834\u574f", "icon_url": "\u62a4\u7532\u7834\u574f.png", "id": 17, "name_cn": "\u786c\u8d28\u5b50\u5f39"}], "3": [{"description": "\u66f4\u9ad8\u7684\u7784\u51c6\u5c04\u51fb\u4f24\u5bb3\u52a0\u6210\u3002", "display_description": "\u7531\u6b66\u5668\u5bf9\u654c\u4eba\u9020\u6210\u7684\u76f4\u63a5\u4f24\u5bb3\u3002\u4f24\u5bb3\u7c7b\u578b\u6709\u5404\u79cd\u5404\u6837(\u8fd1\u6218\u3001\u52a8\u80fd\u3001\u706b\u7130\u3001\u51b0\u51bb.....)\uff0c\u4e0d\u540c\u7684\u4f24\u5bb3\u7c7b\u578b\u4f1a\u56e0\u4e3a\u5404\u79cd\u654c\u4eba\u4e0d\u540c\u7684\u5f31\u70b9\u800c\u9020\u6210\u4e0d\u4e00\u6837\u7684\u5b9e\u9645\u4f24\u5bb3\u6570\u503c\u3002", "effect": [{"attr": "\u7784\u51c6\u5c04\u51fb\u4f24\u5bb3\u52a0\u6210", "change": "increase", "dataType": "percent", "op": "modify", "value": 25}], "entry_description": "\u7531\u6b66\u5668\u5bf9\u654c\u4eba\u9020\u6210\u7684\u76f4\u63a5\u4f24\u5bb3\u3002\u4f24\u5bb3\u7c7b\u578b\u6709\u5404\u79cd\u5404\u6837(\u8fd1\u6218\u3001\u52a8\u80fd\u3001\u706b\u7130\u3001\u51b0\u51bb.....)\uff0c\u4e0d\u540c\u7684\u4f24\u5bb3\u7c7b\u578b\u4f1a\u56e0\u4e3a\u5404\u79cd\u654c\u4eba\u4e0d\u540c\u7684\u5f31\u70b9\u800c\u9020\u6210\u4e0d\u4e00\u6837\u7684\u5b9e\u9645\u4f24\u5bb3\u6570\u503c\u3002", "icon_stem": "\u4f24\u5bb3", "icon_url": "\u4f24\u5bb3.png", "id": 18, "name_cn": "\u6740\u624b\u4e13\u6ce8"}, {"description": "\u8981\u8bf4\u5f39\u5939\u3001\u5f39\u5323\u3001\u5f39\u9f13\u3001\u71c3\u6599\u7bb1\u7684\u5171\u540c\u4f18\u70b9\u4f60\u603b\u80fd\u627e\u5230\u6bd4\u5b83\u4eec\u5927\u4e00\u70b9\u70b9\u7684\u578b\u53f7\u3002", "display_description": "\u5f39\u5939\u3001\u5f39\u5323\u6216\u50a8\u7f50\u7684\u5c3a\u5bf8\u4f1a\u5f71\u54cd\u6b66\u5668\u91cd\u65b0\u88c5\u586b\u524d\u53ef\u53d1\u5c04\u7684\u5f39\u836f\u6570\u91cf\u3002", "effect": [{"attr": "\u5f39\u5323\u5bb9\u91cf", "change": "increase", "dataType": "float", "op": "modify", "value": 6}], "entry_description": "\u5f39\u5939\u3001\u5f39\u5323\u6216\u50a8\u7f50\u7684\u5c3a\u5bf8\u4f1a\u5f71\u54cd\u6b66\u5668\u91cd\u65b0\u88c5\u586b\u524d\u53ef\u53d1\u5c04\u7684\u5f39\u836f\u6570\u91cf\u3002", "icon_stem": "\u5f39\u5323\u5bb9\u91cf", "icon_url": "\u5f39\u5323\u5bb9\u91cf.png", "id": 19, "name_cn": "\u6269\u5bb9\u5f39\u5939"}], "4": [{"description": "\u5f02\u5f62\u5f39\u5934\u88ab\u8bbe\u8ba1\u6210\u80fd\u4ee5\u6700\u5c0f\u7684\u52a8\u80fd\u635f\u5931\u7a7f\u900f\u76ee\u6807\u7684\u9020\u578b\u3002\u6362\u53e5\u8bdd\u8bf4:\u4e00\u53d1\u76f4\u63a5\u5c04\u7a7f\u51e0\u4e2a\u654c\u4eba!", "display_description": "\u5177\u6709\u7a7f\u900f\u6548\u679c\u7684\u5b50\u5f39\u4f1a\u5c04\u7a7f\u7b2c\u4e00\u4e2a\u76ee\u6807\u5e76\u51fb\u4e2d\u5b83\u540e\u9762\u7684\u65e5\u6807", "effect": [{"attr": "\u6700\u5927\u8d2f\u7a7f\u6570", "dataType": "float", "fromValue": 0, "op": "add", "value": 3}], "entry_description": "\u5177\u6709\u7a7f\u900f\u6548\u679c\u7684\u5b50\u5f39\u4f1a\u5c04\u7a7f\u7b2c\u4e00\u4e2a\u76ee\u6807\u5e76\u51fb\u4e2d\u5b83\u540e\u9762\u7684\u65e5\u6807", "icon_stem": "\u7a7f\u900f", "icon_url": "\u7a7f\u900f.png", "id": 20, "name_cn": "\u8d85\u5f3a\u8d2f\u901a\u5f39"}, {"description": "\u54ea\u91cc\u53d1\u5149\u70b9\u54ea\u91cc\uff01\u6211\u4eec\u52a0\u5f3a\u4e86\u6b66\u5668\u5bf9\u751f\u7269\u8089\u8d28\u90e8\u4f4d\u7684\u4f24\u5bb3\u3002\u4e0d\u7528\u5ba2\u6c14\u3002", "display_description": "\u654c\u4eba\u7684\u67d0\u4e9b\u90e8\u4f4d\u5bb9\u6613\u53d7\u5230\u66f4\u9ad8\u4f24\u5bb3\u3002\u7279\u5236\u7684\u5f39\u836f\u5728\u51fb\u4e2d\u90a3\u4e9b\u90e8\u4f4d\u540e\u4f1a\u9020\u6210\u66f4\u751a\u7684\u4f24\u5bb3\u3002", "effect": [{"attr": "\u5f31\u70b9\u4f24\u5bb3\u52a0\u6210", "dataType": "percent", "fromValue": 0, "op": "add", "value": 20}], "entry_description": "\u654c\u4eba\u7684\u67d0\u4e9b\u90e8\u4f4d\u5bb9\u6613\u53d7\u5230\u66f4\u9ad8\u4f24\u5bb3\u3002\u7279\u5236\u7684\u5f39\u836f\u5728\u51fb\u4e2d\u90a3\u4e9b\u90e8\u4f4d\u540e\u4f1a\u9020\u6210\u66f4\u751a\u7684\u4f24\u5bb3\u3002", "icon_stem": "\u5f31\u70b9\u4f24\u5bb3\u52a0\u6210", "icon_url": "\u5f31\u70b9\u4f24\u5bb3\u52a0\u6210.png", "id": 21, "name_cn": "\u7a7a\u5c16\u5f39"}], "5": [{"description": "\u7784\u51c6\u5c04\u51fb\u4f1a\u4f7f\u9020\u6210\u786c\u76f4\u3002", "display_description": "\u5177\u6709\u6b64\u80fd\u529b\u7684\u6b66\u5668\u6709\u51e0\u7387\u6253\u5f97\u654c\u4eba\u6682\u65f6\u4e0d\u80fd\u524d\u8fdb\u3002", "effect": [{"attr": "\u7784\u51c6\u5c04\u51fb\u51fb\u6655\u51e0\u7387", "dataType": "percent", "fromValue": 0, "op": "add", "value": 100}], "entry_description": "\u5177\u6709\u6b64\u80fd\u529b\u7684\u6b66\u5668\u6709\u51e0\u7387\u6253\u5f97\u654c\u4eba\u6682\u65f6\u4e0d\u80fd\u524d\u8fdb\u3002", "icon_stem": "\u51fb\u6655", "icon_url": "\u51fb\u6655.png", "id": 22, "name_cn": "\u94bb\u5fc3\u4e4b\u75db"}, {"description": "\u7784\u51c6\u5c04\u51fb\u547d\u4e2d\u5f31\u70b9\u51fb\u6740\u654c\u4eba\u4f1a\u8ba9\u9644\u8fd1\u751f\u7269\u5728\u6050\u60e7\u4e2d\u9003\u79bb\uff01", "display_description": "\u5177\u6709\u6050\u60e7\u6548\u679c\u7684\u6b66\u5668\u80fd\u5413\u8dd1\u654c\u4eba\uff0c\u8ba9\u5b83\u4eec\u62b1\u5934\u9f20\u7a9c\u4e00\u6bb5\u65f6\u95f4\u3002\u4f46\u662f\u603b\u6709\u4e00\u4e9b\u76f8\u5bf9\u52c7\u6562\u7684\u654c\u4eba\u662f\u4f60\u6ca1\u6cd5\u4fdd\u8bc1\u6bcf\u6b21\u90fd\u80fd\u552c\u5f97\u4f4f\u7684\u3002", "effect": [{"op": "add", "text": "\u7784\u51c6\u5c04\u51fb\u51fb\u6740\u9020\u6210\u8303\u56f4\u6050\u60e7", "textOnly": true}], "entry_description": "\u5177\u6709\u6050\u60e7\u6548\u679c\u7684\u6b66\u5668\u80fd\u5413\u8dd1\u654c\u4eba\uff0c\u8ba9\u5b83\u4eec\u62b1\u5934\u9f20\u7a9c\u4e00\u6bb5\u65f6\u95f4\u3002\u4f46\u662f\u603b\u6709\u4e00\u4e9b\u76f8\u5bf9\u52c7\u6562\u7684\u654c\u4eba\u662f\u4f60\u6ca1\u6cd5\u4fdd\u8bc1\u6bcf\u6b21\u90fd\u80fd\u552c\u5f97\u4f4f\u7684\u3002", "icon_stem": "\u6050\u60e7", "icon_url": "\u6050\u60e7.png", "id": 23, "name_cn": "\u7cbe\u51c6\u6050\u60e7"}, {"description": "\u51fb\u6740\u654c\u4eba\u540e\u53ef\u4ee5\u7acb\u5373\u5feb\u5982\u95ea\u7535\u5730\u88c5\u586b\u3002", "display_description": "\u6362\u5f39\u65f6\u95f4\u8d8a\u77ed\u610f\u5473\u7740\u4f60\u5728\u6253\u7a7a\u5f39\u5323\u6216\u624b\u52a8\u6362\u5f39\u540e\u80fd\u66f4\u5feb\u5730\u4f7f\u7528\u6b66\u5668\u3002", "effect": [{"op": "add", "text": "\u51fb\u6740\u540e\u5feb\u901f\u88c5\u5f39", "textOnly": true}], "entry_description": "\u6362\u5f39\u65f6\u95f4\u8d8a\u77ed\u610f\u5473\u7740\u4f60\u5728\u6253\u7a7a\u5f39\u5323\u6216\u624b\u52a8\u6362\u5f39\u540e\u80fd\u66f4\u5feb\u5730\u4f7f\u7528\u6b66\u5668\u3002", "icon_stem": "\u6362\u5f39\u901f\u5ea6", "icon_url": "\u6362\u5f39\u901f\u5ea6.png", "id": 24, "name_cn": "\u6740\u622e\u673a\u5668"}]}}</script>
+
+<script>
+    (function () {
+        var configEl = document.getElementById('rec-page-config');
+        var cfg = configEl ? JSON.parse(configEl.textContent || '{}') : {};
+        var ICONS_BASE = cfg.iconsBaseUrl || '/assets/icons/';
+        var OVERCLOCKS_BASE = cfg.overclocksBaseUrl || '/assets/overclocks/';
+        var tiersData = cfg.tiersData || {};
+        var overclocksData = cfg.overclocksData || [];
+        var selectedState = cfg.selectedState || {};
+        var overclockId = cfg.overclockId || null;
+
+    var tooltipEl = document.getElementById('wd-tooltip');
+    var tierGridEl = document.getElementById('wd-tier-grid');
+
+    function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+
+    function showTierTooltip(opt, x, y) {
+        var iconSrc = ICONS_BASE + (opt.icon_url || '');
+        var iconStem = (opt.icon_stem || '').trim();
+        tooltipEl.innerHTML =
+            '<div class="wd-tt-head">' +
+            '<img class="wd-tt-icon" src="' + esc(iconSrc) + '" alt="">' +
+            '<div class="wd-tt-titles">' +
+            '<div class="wd-tt-name">' + esc(opt.name_cn || '') + '</div>' +
+            (iconStem ? '<div class="wd-tt-prop">' + esc(iconStem) + '</div>' : '') +
+            '</div></div>' +
+            (opt.description ? '<div class="wd-tt-desc">' + esc(opt.description) + '</div>' : '') +
+            (opt.entry_description ? '<div class="wd-tt-entry">' + esc(opt.entry_description) + '</div>' : '');
+        tooltipEl.style.display = 'block';
+        tooltipEl.style.left = (x + 12) + 'px';
+        tooltipEl.style.top = y + 'px';
+    }
+    function hideTooltip() { tooltipEl.style.display = 'none'; }
+
+    function highlightTierExplanation(tierNum) {
+        var allBlocks = document.querySelectorAll('.rec-tier-block');
+        for (var i = 0; i < allBlocks.length; i++) allBlocks[i].classList.remove('highlight');
+        var allRows = document.querySelectorAll('.wd-tier-row');
+        for (var i = 0; i < allRows.length; i++) allRows[i].classList.remove('active-tier');
+        var block = document.getElementById('rec-tier-block-' + tierNum);
+        var row = document.querySelector('.wd-tier-row[data-tier="' + tierNum + '"]');
+        if (block) { block.classList.add('highlight'); block.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        if (row) row.classList.add('active-tier');
+    }
+
+    function buildTierGrid() {
+        if (!tierGridEl) return;
+        tierGridEl.innerHTML = '';
+        for (var row = 1; row <= 5; row++) {
+            var opts = tiersData[String(row)] || [];
+            var selectedId = selectedState[String(row)] || null;
+            var selectedOpt = null;
+            for (var s = 0; s < opts.length; s++) { if (opts[s].id === selectedId) { selectedOpt = opts[s]; break; } }
+            var rowDiv = document.createElement('div');
+            rowDiv.className = 'wd-tier-row';
+            rowDiv.dataset.tier = row;
+            var selWrap = document.createElement('div');
+            selWrap.className = 'wd-hex-wrap wd-hex-slot-selected' + (selectedOpt ? ' selected' : '');
+            var selCell = document.createElement('div');
+            selCell.className = 'wd-hex' + (selectedOpt ? '' : ' wd-hex-placeholder');
+            if (selectedOpt) {
+                var img = document.createElement('img');
+                img.src = ICONS_BASE + (selectedOpt.icon_url || '');
+                img.alt = selectedOpt.name_cn || '';
+                selCell.appendChild(img);
+            } else {
+                var inner = document.createElement('span');
+                inner.className = 'wd-hex-placeholder-inner';
+                selCell.appendChild(inner);
+            }
+            selWrap.appendChild(selCell);
+            rowDiv.appendChild(selWrap);
+            for (var col = 0; col < opts.length; col++) {
+                var opt = opts[col];
+                var wrap = document.createElement('div');
+                wrap.className = 'wd-hex-wrap wd-hex-slot-option' + (selectedId === opt.id ? ' selected' : '');
+                var cell = document.createElement('div');
+                cell.className = 'wd-hex';
+                var im = document.createElement('img');
+                im.src = ICONS_BASE + (opt.icon_url || '');
+                im.alt = opt.name_cn || '';
+                cell.appendChild(im);
+                wrap.appendChild(cell);
+                wrap.addEventListener('mouseenter', (function (o) { return function (e) { showTierTooltip(o, e.clientX, e.clientY); }; })(opt));
+                wrap.addEventListener('mouseleave', hideTooltip);
+                rowDiv.appendChild(wrap);
+            }
+            rowDiv.addEventListener('click', (function (t) { return function () { highlightTierExplanation(t); }; })(row));
+            tierGridEl.appendChild(rowDiv);
+        }
+        var firstColBg = document.getElementById('wd-tier-first-col-bg');
+        if (firstColBg && tierGridEl.firstElementChild) {
+            var firstWrap = tierGridEl.firstElementChild.firstElementChild;
+            if (firstWrap) {
+                var gridWrap = document.getElementById('wd-tier-grid-wrap');
+                var setBgWidth = function () {
+                    if (firstWrap.offsetWidth) {
+                        var wrapRect = firstWrap.getBoundingClientRect();
+                        var parentRect = gridWrap.getBoundingClientRect();
+                        var rightEdge = wrapRect.right - parentRect.left;
+                        firstColBg.style.width = (rightEdge + 2) + 'px';
+                    }
+                };
+                setBgWidth(); requestAnimationFrame(setBgWidth);
+            }
+        }
+    }
+
+    function updateOverclockUI() {
+        var hexEl = document.getElementById('wd-overclock-hex');
+        var descEl = document.getElementById('wd-overclock-desc');
+        var wrapEl = document.getElementById('wd-overclock-wrap');
+        var selOc = null;
+        if (overclockId) {
+            for (var i = 0; i < overclocksData.length; i++) {
+                if (overclocksData[i].id === overclockId) { selOc = overclocksData[i]; break; }
+            }
+        }
+        if (wrapEl) wrapEl.classList.remove('oc-type-clean', 'oc-type-balanced', 'oc-type-unstable');
+        hexEl.innerHTML = '';
+        if (selOc) {
+            var t = selOc.overclock_type || 'clean';
+            if (t !== 'clean' && t !== 'balanced' && t !== 'unstable') t = 'clean';
+            if (wrapEl) wrapEl.classList.add('oc-type-' + t);
+            var si = document.createElement('img');
+            si.src = OVERCLOCKS_BASE + (selOc.icon_url || '');
+            si.alt = selOc.name_cn || '';
+            hexEl.appendChild(si);
+            descEl.textContent = (selOc.name_cn || '') + '：' + (selOc.description || '');
+        } else if (overclocksData.length === 0) {
+            if (wrapEl) wrapEl.classList.add('oc-type-clean');
+            descEl.textContent = '无超频';
+        } else {
+            if (wrapEl) wrapEl.classList.add('oc-type-clean');
+            descEl.textContent = '未选择超频模组';
+        }
+    }
+
+    document.getElementById('wd-info-btn').addEventListener('click', function () {
+        document.getElementById('wd-desc').classList.toggle('visible');
+    });
+
+    buildTierGrid();
+    updateOverclockUI();
+}) ();
+</script>
+
+    </main>
+    <div class="site-disclaimer-modal" id="site-disclaimer-modal" hidden>
+        <div class="site-disclaimer-backdrop"></div>
+        <div class="site-disclaimer-card" role="dialog" aria-modal="true" aria-labelledby="site-disclaimer-title">
+            <h2 id="site-disclaimer-title">使用提醒与版权声明</h2>
+            <p>本页面为《深岩银河》（Deep Rock Galactic）玩家社区整理的非官方参考工具，主要用于展示武器改装与加点思路。内容仅供学习、交流与参考，不构成唯一、强制或标准玩法建议。</p>
+            <p>站点展示中涉及的游戏名称、角色设定、图片素材、图标素材、文本描述与相关数据等，其著作权及相关权利均归原权利人所有。我们仅做资料搬运与整理，不主张对原始素材拥有任何版权。</p>
+            <p>基于公开信息与玩家实践经验整理的内容可能存在时效性差异、版本偏差或理解误差，请以游戏实际版本与官方说明为准。</p>
+            <p>本服务目前为免费提供，不向玩家收取费用，也不以此限制玩家玩法选择。</p>
+            <p>《深岩银河》是一款自由度高且社区氛围友好的合作游戏。鼓励玩家按照自己喜欢的方式游玩，本页面旨在速查与灵感，而非限制玩家“只能这样玩”。</p>
+            <p>若你同意以上说明，请点击“我知道了，继续访问”；若不同意，请点击“我不同意并退出界面”。</p>
+            <div class="site-disclaimer-actions">
+                <button type="button" class="site-disclaimer-btn accept" id="site-disclaimer-accept">我知道了，继续访问</button>
+                <button type="button" class="site-disclaimer-btn decline" id="site-disclaimer-decline">我不同意并退出界面</button>
+            </div>
+        </div>
+    </div>
+    <footer>DRG Builds</footer>
+    <script>
+        (function () {
+            var modal = document.getElementById('site-disclaimer-modal');
+            var acceptBtn = document.getElementById('site-disclaimer-accept');
+            var declineBtn = document.getElementById('site-disclaimer-decline');
+            if (!modal || !acceptBtn || !declineBtn) return;
+            var KEY = 'drg_disclaimer_ack_v1';
+            var hasAccepted = false;
+            try {
+                hasAccepted = localStorage.getItem(KEY) === 'accepted';
+            } catch (e) {
+                hasAccepted = false;
+            }
+            if (hasAccepted) return;
+            modal.hidden = false;
+            document.body.classList.add('has-disclaimer-open');
+            acceptBtn.addEventListener('click', function () {
+                try { localStorage.setItem(KEY, 'accepted'); } catch (e) {}
+                modal.hidden = true;
+                document.body.classList.remove('has-disclaimer-open');
+            });
+            declineBtn.addEventListener('click', function () {
+                try { localStorage.removeItem(KEY); } catch (e) {}
+                try { window.close(); } catch (e) {}
+                window.location.replace('about:blank');
+            });
+        })();
+    </script>
+    
+</body>
+</html>

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """方式一：按兵种 → 武器 → 查看该武器的加点推荐列表"""
-from flask import Blueprint, render_template, abort, url_for
+from flask import Blueprint, render_template, abort, jsonify
+
+from app import build_asset_url, build_page_url
 from app.models import DwarfClass, Weapon, BuildRecommendation, Entry, Overclock, OVERCLOCK_TYPES
 from app.routes.admin import _normalize_effect
 
@@ -12,6 +14,60 @@ CLASS_CHARACTER_IMAGE_BY_SLUG = {
     "gunner": "gunner.png",
     "driller": "drewer.png",
 }
+
+
+def _build_class_weapons_context(dwarf_class):
+    """构建兵种武器展示页上下文，供 HTML 与 JSON 接口复用。"""
+    weapons = (
+        Weapon.query.filter_by(dwarf_class_id=dwarf_class.id)
+        .order_by(Weapon.weapon_type, Weapon.order, Weapon.id)
+        .all()
+    )
+    primary = [w for w in weapons if w.weapon_type == "primary"]
+    secondary = [w for w in weapons if w.weapon_type == "secondary"]
+    class_character_image = CLASS_CHARACTER_IMAGE_BY_SLUG.get(dwarf_class.slug)
+    all_classes = DwarfClass.query.order_by(DwarfClass.order, DwarfClass.id).all()
+    current_class_index = 0
+    for idx, cls in enumerate(all_classes):
+        if cls.id == dwarf_class.id:
+            current_class_index = idx
+            break
+
+    prev_class_url = ""
+    next_class_url = ""
+    class_nav_items = []
+    class_count = len(all_classes)
+    if class_count > 1:
+        prev_cls = all_classes[(current_class_index - 1) % class_count]
+        next_cls = all_classes[(current_class_index + 1) % class_count]
+        prev_class_url = build_page_url("weapon.class_weapons", class_slug=prev_cls.slug)
+        next_class_url = build_page_url("weapon.class_weapons", class_slug=next_cls.slug)
+
+    for idx, cls in enumerate(all_classes):
+        diff = (idx - current_class_index) % class_count if class_count else 0
+        if diff == 0:
+            nav_dir = "current"
+        elif diff <= class_count / 2:
+            nav_dir = "next"
+        else:
+            nav_dir = "prev"
+        class_nav_items.append({
+            "slug": cls.slug,
+            "name_cn": cls.name_cn,
+            "url": build_page_url("weapon.class_weapons", class_slug=cls.slug),
+            "is_current": cls.id == dwarf_class.id,
+            "nav_dir": nav_dir,
+        })
+
+    return {
+        "dwarf_class": dwarf_class,
+        "primary_weapons": primary,
+        "secondary_weapons": secondary,
+        "class_character_image": class_character_image,
+        "class_nav_items": class_nav_items,
+        "prev_class_url": prev_class_url,
+        "next_class_url": next_class_url,
+    }
 
 
 def _apply_effects_py(base_attrs, effects):
@@ -57,53 +113,41 @@ def _apply_effects_py(base_attrs, effects):
 def class_weapons(class_slug):
     """选择兵种后：列出该兵种的主武器与副武器"""
     dwarf_class = DwarfClass.query.filter_by(slug=class_slug).first_or_404()
-    weapons = Weapon.query.filter_by(dwarf_class_id=dwarf_class.id).order_by(Weapon.weapon_type, Weapon.order, Weapon.id).all()
-    primary = [w for w in weapons if w.weapon_type == "primary"]
-    secondary = [w for w in weapons if w.weapon_type == "secondary"]
-    class_character_image = CLASS_CHARACTER_IMAGE_BY_SLUG.get(dwarf_class.slug)
-    all_classes = DwarfClass.query.order_by(DwarfClass.order, DwarfClass.id).all()
-    current_class_index = 0
-    for idx, cls in enumerate(all_classes):
-        if cls.id == dwarf_class.id:
-            current_class_index = idx
-            break
+    ctx = _build_class_weapons_context(dwarf_class)
+    return render_template("weapon/class_weapons.html", **ctx)
 
-    prev_class_url = ""
-    next_class_url = ""
-    class_nav_items = []
-    class_count = len(all_classes)
-    if class_count > 1:
-        prev_cls = all_classes[(current_class_index - 1) % class_count]
-        next_cls = all_classes[(current_class_index + 1) % class_count]
-        prev_class_url = url_for("weapon.class_weapons", class_slug=prev_cls.slug)
-        next_class_url = url_for("weapon.class_weapons", class_slug=next_cls.slug)
 
-    for idx, cls in enumerate(all_classes):
-        diff = (idx - current_class_index) % class_count if class_count else 0
-        if diff == 0:
-            nav_dir = "current"
-        elif diff <= class_count / 2:
-            nav_dir = "next"
-        else:
-            nav_dir = "prev"
-        class_nav_items.append({
-            "slug": cls.slug,
-            "name_cn": cls.name_cn,
-            "url": url_for("weapon.class_weapons", class_slug=cls.slug),
-            "is_current": cls.id == dwarf_class.id,
-            "nav_dir": nav_dir,
-        })
+@weapon_bp.route("/class/<class_slug>/payload")
+def class_weapons_payload(class_slug):
+    """兵种武器展示页数据接口：用于前端同页切换，避免整页刷新。"""
+    dwarf_class = DwarfClass.query.filter_by(slug=class_slug).first_or_404()
+    ctx = _build_class_weapons_context(dwarf_class)
 
-    return render_template(
-        "weapon/class_weapons.html",
-        dwarf_class=dwarf_class,
-        primary_weapons=primary,
-        secondary_weapons=secondary,
-        class_character_image=class_character_image,
-        class_nav_items=class_nav_items,
-        prev_class_url=prev_class_url,
-        next_class_url=next_class_url,
+    def weapon_item(w):
+        return {
+            "id": w.id,
+            "name_cn": w.name_cn or "",
+            "url": build_page_url("weapon.weapon_detail", weapon_id=w.id),
+            "image_url": build_asset_url("weapons", w.image_url) if w.image_url else "",
+        }
+
+    character_url = (
+        build_asset_url("character", ctx["class_character_image"])
+        if ctx["class_character_image"] else ""
     )
+
+    return jsonify({
+        "dwarf_class": {
+            "slug": dwarf_class.slug,
+            "name_cn": dwarf_class.name_cn,
+        },
+        "class_character_image_url": character_url,
+        "primary_weapons": [weapon_item(w) for w in ctx["primary_weapons"]],
+        "secondary_weapons": [weapon_item(w) for w in ctx["secondary_weapons"]],
+        "class_nav_items": ctx["class_nav_items"],
+        "prev_class_url": ctx["prev_class_url"],
+        "next_class_url": ctx["next_class_url"],
+    })
 
 
 @weapon_bp.route("/<int:weapon_id>")
@@ -128,6 +172,76 @@ def weapon_detail(weapon_id):
         tiers[t].sort(key=lambda x: x.choice_index)
     tiers = dict(sorted(tiers.items()))
     overclocks = list(weapon.overclocks)
+    option_by_id = {}
+    for opts in tiers.values():
+        for opt in opts:
+            option_by_id[opt.id] = opt
+    overclock_by_id = {oc.id: oc for oc in overclocks}
+    overclock_type_label_map = dict(OVERCLOCK_TYPES)
+    for rec in recommendations:
+        config = rec.build_config or {}
+        selected = config.get("selected") or {}
+        build_digits = []
+        tier_choices = []
+        selected_option_ids = {}
+        effects_for_attrs = []
+        tier_reasons = rec.tier_reasons or {}
+        tier_reasons_list = []
+        tab_icon_kind = None
+        tab_icon_filename = None
+        first_selected_tier_icon = None
+        for tier in range(1, 6):
+            opt = option_by_id.get(selected.get(str(tier)))
+            if opt:
+                build_digits.append(str(opt.choice_index))
+                tier_choices.append({"tier": tier, "choice_index": opt.choice_index, "name_cn": opt.name_cn or "未命名"})
+                selected_option_ids[str(tier)] = opt.id
+                effects_for_attrs.extend(_normalize_effect(opt.effect or []))
+                if first_selected_tier_icon is None and (opt.icon_url or "").strip():
+                    first_selected_tier_icon = opt.icon_url
+            else:
+                build_digits.append("0")
+            reason_text = (tier_reasons.get(str(tier)) or "").strip()
+            if reason_text:
+                tier_reasons_list.append({
+                    "tier": tier,
+                    "option_name": (opt.name_cn if opt else None) or "未选择",
+                    "content": reason_text,
+                })
+        rec._build_code = "".join(build_digits)
+        rec._tier_choices = tier_choices
+        rec._selected_option_ids = selected_option_ids
+        rec._tier_reasons_list = tier_reasons_list
+
+        overclock = overclock_by_id.get(config.get("overclockId"))
+        rec._overclock = overclock
+        rec._overclock_type_label = overclock_type_label_map.get(overclock.overclock_type, "") if overclock else ""
+        if overclock:
+            effects_for_attrs.extend(_normalize_effect(overclock.effect or []))
+        # 推荐页左侧 tab 图标优先使用已选超频图标
+        if overclock and (overclock.icon_url or "").strip():
+            tab_icon_kind = "overclock"
+            tab_icon_filename = overclock.icon_url
+        elif first_selected_tier_icon:
+            tab_icon_kind = "tier"
+            tab_icon_filename = first_selected_tier_icon
+        if tab_icon_filename is None:
+            tab_icon_kind = "weapon"
+            tab_icon_filename = (weapon.image_url or weapon.picture_url or "").strip() or None
+        rec._tab_icon_kind = tab_icon_kind or "weapon"
+        rec._tab_icon_filename = tab_icon_filename
+        rec._attrs_computed = _apply_effects_py(weapon.base_attributes or {}, effects_for_attrs)
+
+        linked_article = rec.article
+        article_content = None
+        article_title = None
+        if linked_article and (linked_article.content or "").strip():
+            article_content = linked_article.content
+            article_title = linked_article.title or None
+        elif (rec.article_content or "").strip():
+            article_content = rec.article_content
+        rec._article_content = article_content
+        rec._article_title = article_title
     # 供前端 JS 使用的 JSON：tiers 与 overclocks 含 id/name/icon/effect/display_description 等
     def opt_to_json(opt):
         return {
@@ -152,6 +266,7 @@ def weapon_detail(weapon_id):
         }
     tiers_json = {str(k): [opt_to_json(o) for o in v] for k, v in tiers.items()}
     overclocks_json = [oc_to_json(oc) for oc in overclocks]
+    active_rec_id = recommendations[0].id if recommendations else None
     return render_template(
         "weapon/weapon_detail.html",
         weapon=weapon,
@@ -160,6 +275,7 @@ def weapon_detail(weapon_id):
         overclocks=overclocks,
         overclocks_json=overclocks_json,
         recommendations=recommendations,
+        active_rec_id=active_rec_id,
     )
 
 

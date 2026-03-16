@@ -111,27 +111,6 @@ def _build_unique_slug(model, name, fallback_prefix):
     return slug
 
 
-def _migrate_recommendation_legacy_article(rec):
-    """将旧 recommendation.article_content 迁移为 weapon_articles 并回绑到 recommendation.article_id。"""
-    legacy_content = (rec.article_content or "").strip()
-    if not legacy_content:
-        return None, False
-    article = WeaponArticle.query.filter_by(weapon_id=rec.weapon_id, content=legacy_content).first()
-    created = False
-    if article is None:
-        article = WeaponArticle(
-            weapon_id=rec.weapon_id,
-            title=(rec.title or "迁移文章").strip()[:128] or "迁移文章",
-            content=legacy_content,
-            order=rec.order or 0,
-        )
-        db.session.add(article)
-        db.session.flush()
-        created = True
-    rec.article_id = article.id
-    return article, created
-
-
 # ---------- 素材说明 ----------
 @admin_bp.route("/assets")
 def asset_list():
@@ -590,92 +569,47 @@ def mission_delete(mission_id):
 # ---------- 武器文章管理 ----------
 @admin_bp.route("/articles")
 def article_list():
-    weapons = Weapon.query.order_by(Weapon.dwarf_class_id.nullslast(), Weapon.order, Weapon.id).all()
-    weapon_id = request.args.get("weapon_id", "").strip()
-    selected_weapon_id = int(weapon_id) if weapon_id.isdigit() else None
-    q = WeaponArticle.query
-    if selected_weapon_id is not None:
-        q = q.filter_by(weapon_id=selected_weapon_id)
-    articles = q.order_by(WeaponArticle.weapon_id, WeaponArticle.order, WeaponArticle.id).all()
-    legacy_count = (
-        BuildRecommendation.query.filter(
-            BuildRecommendation.article_id.is_(None),
-            BuildRecommendation.article_content.isnot(None),
-            BuildRecommendation.article_content != "",
-        )
-        .count()
-    )
-    return render_template(
-        "admin/article_list.html",
-        weapons=weapons,
-        articles=articles,
-        selected_weapon_id=selected_weapon_id,
-        legacy_count=legacy_count,
-    )
+    # 文章库已并入统一内容编辑，保留旧地址兼容跳转
+    return redirect(url_for("admin.recommendation_list"))
 
 
 @admin_bp.route("/articles/new", methods=["GET", "POST"])
 def article_new():
-    weapons = Weapon.query.filter(Weapon.tier_count >= 1).order_by(Weapon.dwarf_class_id.nullslast(), Weapon.order, Weapon.id).all()
-    rec_id_raw = request.values.get("rec_id", "").strip()
-    rec_id = int(rec_id_raw) if rec_id_raw.isdigit() else None
-    rec = BuildRecommendation.query.get(rec_id) if rec_id else None
-    if request.method == "POST":
-        weapon_id_raw = request.form.get("weapon_id", "").strip()
-        if not weapon_id_raw.isdigit():
-            flash("请选择武器", "error")
-            return redirect(request.referrer or url_for("admin.article_new"))
+    """新建文章入口改为：创建推荐并进入统一内容编辑页。"""
+    weapon_id_raw = request.values.get("weapon_id", "").strip()
+    if weapon_id_raw.isdigit():
         weapon_id = int(weapon_id_raw)
-        weapon = Weapon.query.get_or_404(weapon_id)
-        title = request.form.get("title", "").strip() or "未命名文章"
-        content = request.form.get("content", "").strip()
-        if not content:
-            flash("文章内容不能为空", "error")
-            return redirect(request.referrer or url_for("admin.article_new", weapon_id=weapon_id, rec_id=rec.id if rec else None))
-        order = _parse_int_or(request.form.get("order"), 0)
-        article = WeaponArticle(weapon_id=weapon.id, title=title[:128], content=content, order=order)
-        db.session.add(article)
-        db.session.flush()
-        if rec and rec.weapon_id == weapon.id:
-            rec.article_id = article.id
-            db.session.commit()
-            flash("文章已创建并关联到当前推荐", "success")
-            return redirect(url_for("admin.recommendation_edit", rec_id=rec.id))
+        Weapon.query.get_or_404(weapon_id)
+        rec = BuildRecommendation(
+            weapon_id=weapon_id,
+            title="新推荐",
+            short_description="",
+            build_config={"selected": {}, "overclockId": None},
+            order=0,
+        )
+        db.session.add(rec)
         db.session.commit()
-        flash("文章已创建", "success")
-        return redirect(url_for("admin.article_edit", article_id=article.id))
-    selected_weapon_id = request.args.get("weapon_id", "").strip()
-    selected_weapon_id = int(selected_weapon_id) if selected_weapon_id.isdigit() else (rec.weapon_id if rec else None)
-    return render_template(
-        "admin/article_edit.html",
-        article=None,
-        weapons=weapons,
-        selected_weapon_id=selected_weapon_id,
-        recommendation=rec,
-    )
+        flash("已创建推荐，请在统一内容编辑页面填写加点与文章", "success")
+        return redirect(url_for("admin.recommendation_edit", rec_id=rec.id))
+    flash("请先选择武器，再新建内容", "error")
+    return redirect(url_for("admin.recommendation_new"))
 
 
 @admin_bp.route("/articles/<int:article_id>", methods=["GET", "POST"])
 def article_edit(article_id):
+    """独立文章编辑页已废弃：重定向到统一内容编辑。"""
     article = WeaponArticle.query.get_or_404(article_id)
-    if request.method == "POST":
-        article.title = (request.form.get("title", "").strip() or "未命名文章")[:128]
-        content = request.form.get("content", "").strip()
-        if not content:
-            flash("文章内容不能为空", "error")
-            return redirect(url_for("admin.article_edit", article_id=article.id))
-        article.content = content
-        article.order = _parse_int_or(request.form.get("order"), 0)
-        db.session.commit()
-        flash("文章已保存", "success")
-        return redirect(url_for("admin.article_edit", article_id=article.id))
-    return render_template(
-        "admin/article_edit.html",
-        article=article,
-        weapons=[],
-        selected_weapon_id=article.weapon_id,
-        recommendation=None,
+    rec = (
+        BuildRecommendation.query
+        .filter_by(article_id=article.id)
+        .order_by(BuildRecommendation.id)
+        .first()
     )
+    if rec:
+        flash("请在统一内容编辑页面修改该文章", "success")
+        return redirect(url_for("admin.recommendation_edit", rec_id=rec.id))
+    flash("该文章未关联推荐，无法独立编辑。请新建推荐后在统一内容编辑中维护。", "error")
+    return redirect(url_for("admin.recommendation_list", weapon_id=article.weapon_id))
 
 
 @admin_bp.route("/articles/<int:article_id>/delete", methods=["POST"])
@@ -687,46 +621,26 @@ def article_delete(article_id):
     db.session.delete(article)
     db.session.commit()
     flash(f"文章已删除（解除关联推荐 {len(linked_recommendations)} 条）", "success")
-    return redirect(request.referrer or url_for("admin.article_list"))
-
-
-@admin_bp.route("/articles/migrate-legacy", methods=["POST"])
-def article_migrate_legacy():
-    recs = (
-        BuildRecommendation.query.filter(
-            BuildRecommendation.article_id.is_(None),
-            BuildRecommendation.article_content.isnot(None),
-            BuildRecommendation.article_content != "",
-        )
-        .order_by(BuildRecommendation.id)
-        .all()
-    )
-    if not recs:
-        flash("没有可迁移的旧文章", "error")
-        return redirect(request.referrer or url_for("admin.article_list"))
-    moved = 0
-    created = 0
-    reused = 0
-    for rec in recs:
-        article, is_created = _migrate_recommendation_legacy_article(rec)
-        if article is None:
-            continue
-        moved += 1
-        if is_created:
-            created += 1
-        else:
-            reused += 1
-    db.session.commit()
-    flash(f"迁移完成：绑定 {moved} 条推荐，新增文章 {created}，复用文章 {reused}", "success")
-    return redirect(request.referrer or url_for("admin.article_list"))
+    return redirect(request.referrer or url_for("admin.recommendation_list"))
 
 
 # ---------- 加点推荐 ----------
 @admin_bp.route("/recommendations")
 def recommendation_list():
-    """加点推荐列表"""
-    recs = BuildRecommendation.query.order_by(BuildRecommendation.weapon_id, BuildRecommendation.order, BuildRecommendation.id).all()
-    return render_template("admin/recommendation_list.html", recommendations=recs)
+    """加点推荐列表（支持按武器筛选）"""
+    weapons = Weapon.query.order_by(Weapon.dwarf_class_id.nullslast(), Weapon.order, Weapon.id).all()
+    weapon_id = request.args.get("weapon_id", "").strip()
+    selected_weapon_id = int(weapon_id) if weapon_id.isdigit() else None
+    q = BuildRecommendation.query
+    if selected_weapon_id is not None:
+        q = q.filter_by(weapon_id=selected_weapon_id)
+    recs = q.order_by(BuildRecommendation.weapon_id, BuildRecommendation.order, BuildRecommendation.id).all()
+    return render_template(
+        "admin/recommendation_list.html",
+        recommendations=recs,
+        weapons=weapons,
+        selected_weapon_id=selected_weapon_id,
+    )
 
 
 @admin_bp.route("/recommendations/new", methods=["GET", "POST"])
@@ -784,29 +698,65 @@ def api_create_mission():
     return jsonify({"id": mt.id, "name": mt.name_cn})
 
 
+@admin_bp.route("/api/markdown-preview", methods=["POST"])
+def api_markdown_preview():
+    """Markdown 预览：管理端编辑器用，返回渲染后的 HTML。"""
+    data = request.get_json(silent=True) or {}
+    text = data.get("text", "")
+    if not isinstance(text, str):
+        text = str(text)
+    if len(text) > 200000:
+        return jsonify({"error": "文本过长"}), 400
+    md_filter = current_app.jinja_env.filters.get("markdown")
+    html = md_filter(text) if md_filter else text
+    return jsonify({"html": html})
+
+
 @admin_bp.route("/recommendations/<int:rec_id>", methods=["GET", "POST"])
 def recommendation_edit(rec_id):
-    """编辑加点推荐：标题、加点配置、每项原因、标签、任务、文章关联"""
+    """统一编辑推荐：加点配置 + 标签任务 + 单推荐文章"""
     rec = BuildRecommendation.query.get_or_404(rec_id)
     weapon = rec.weapon
     tags_all = Tag.query.order_by(Tag.name_cn).all()
     missions_all = MissionType.query.order_by(MissionType.name_cn).all()
-    weapon_articles = WeaponArticle.query.filter_by(weapon_id=weapon.id).order_by(WeaponArticle.order, WeaponArticle.id).all()
     if request.method == "POST":
         rec.title = request.form.get("title", "").strip() or "未命名"
         rec.short_description = request.form.get("short_description", "").strip() or None
-        article_id_raw = request.form.get("article_id", "").strip()
-        if article_id_raw and article_id_raw.isdigit():
-            article_id = int(article_id_raw)
-            article = WeaponArticle.query.filter_by(id=article_id, weapon_id=weapon.id).first()
-            rec.article_id = article.id if article else None
+
+        article_title = (request.form.get("article_editor_title", "").strip() or rec.title or "未命名文章")[:128]
+        article_content = request.form.get("article_editor_content", "").strip()
+        article_order = _parse_int_or(request.form.get("article_editor_order"), rec.order or 0)
+        if not article_content:
+            flash("文章内容不能为空", "error")
+            return redirect(url_for("admin.recommendation_edit", rec_id=rec.id))
+
+        target_article = rec.article
+        if target_article and target_article.weapon_id != weapon.id:
+            target_article = None
+        if target_article is None:
+            target_article = WeaponArticle(
+                weapon_id=weapon.id,
+                title=article_title,
+                content=article_content,
+                order=article_order,
+            )
+            db.session.add(target_article)
+            db.session.flush()
+            rec.article_id = target_article.id
         else:
-            rec.article_id = None
+            target_article.title = article_title
+            target_article.content = article_content
+            target_article.order = article_order
+            rec.article_id = target_article.id
+
         selected = {}
+        valid_option_map = {opt.id: opt.tier for opt in weapon.tier_options}
         for t in range(1, 6):
             opt_id = request.form.get(f"tier_{t}_option")
             if opt_id and str(opt_id).isdigit():
-                selected[str(t)] = int(opt_id)
+                opt_id = int(opt_id)
+                if valid_option_map.get(opt_id) == t:
+                    selected[str(t)] = opt_id
         overclock_id = request.form.get("overclock_id")
         if overclock_id and str(overclock_id).isdigit():
             overclock_id = int(overclock_id)
@@ -827,57 +777,85 @@ def recommendation_edit(rec_id):
         mission_ids = request.form.getlist("mission_ids")
         mission_ids = [int(x) for x in mission_ids if str(x).isdigit()]
         rec.mission_types = MissionType.query.filter(MissionType.id.in_(mission_ids)).all() if mission_ids else []
-        rec.order = int(request.form.get("order") or 0)
+        rec.order = _parse_int_or(request.form.get("order"), 0)
         db.session.commit()
-        flash("推荐已保存", "success")
+        flash("推荐与文章已保存", "success")
         return redirect(url_for("admin.recommendation_edit", rec_id=rec.id))
+
     tiers_by_tier = {}
     for opt in weapon.tier_options:
         tiers_by_tier.setdefault(opt.tier, []).append(opt)
     for t in tiers_by_tier:
         tiers_by_tier[t].sort(key=lambda x: x.choice_index)
+    entry_desc_map = {
+        e.name: (e.description or "")
+        for e in Entry.query.filter(Entry.name.isnot(None)).all()
+    }
+    tiers_editor_json = {}
+    for t in range(1, 6):
+        tier_opts = []
+        for opt in tiers_by_tier.get(t, []):
+            icon_stem = (opt.icon_url.rsplit(".", 1)[0] if opt.icon_url else "").strip()
+            tier_opts.append({
+                "id": opt.id,
+                "name_cn": opt.name_cn or "",
+                "choice_index": opt.choice_index,
+                "icon_url": opt.icon_url or "",
+                "description": opt.description or "",
+                "entry_description": entry_desc_map.get(icon_stem, ""),
+                "icon_stem": icon_stem,
+            })
+        tiers_editor_json[str(t)] = tier_opts
     overclocks = list(weapon.overclocks)
+    overclock_type_label_map = dict(OVERCLOCK_TYPES)
+    overclocks_editor_json = [
+        {
+            "id": oc.id,
+            "name_cn": oc.name_cn or "",
+            "icon_url": oc.icon_url or "",
+            "description": oc.description or "",
+            "overclock_type": oc.overclock_type or "",
+            "overclock_type_label": overclock_type_label_map.get(oc.overclock_type, ""),
+        }
+        for oc in overclocks
+    ]
     config = rec.build_config or {}
     selected = config.get("selected") or {}
+    selected_state = {}
+    for t in range(1, 6):
+        value = selected.get(str(t))
+        if isinstance(value, int):
+            selected_state[str(t)] = value
+        elif isinstance(value, str) and value.isdigit():
+            selected_state[str(t)] = int(value)
     overclock_id = config.get("overclockId")
+    overclock_state = None
+    if isinstance(overclock_id, int):
+        overclock_state = overclock_id
+    elif isinstance(overclock_id, str) and overclock_id.isdigit():
+        overclock_state = int(overclock_id)
     tier_reasons = rec.tier_reasons or {}
+    linked_article = rec.article
+    article_draft_title = (linked_article.title if linked_article else (rec.title or "未命名文章"))[:128]
+    article_draft_content = linked_article.content if linked_article else ((rec.article_content or "").strip())
+    article_draft_order = linked_article.order if linked_article else (rec.order or 0)
     return render_template(
         "admin/recommendation_edit.html",
         recommendation=rec,
         weapon=weapon,
         tiers_by_tier=tiers_by_tier,
+        tiers_editor_json=tiers_editor_json,
         overclocks=overclocks,
+        overclocks_editor_json=overclocks_editor_json,
         selected=selected,
+        selected_state=selected_state,
         overclock_id=overclock_id,
+        overclock_state=overclock_state,
         tier_reasons=tier_reasons,
         tags_all=tags_all,
         missions_all=missions_all,
-        weapon_articles=weapon_articles,
+        linked_article=linked_article,
+        article_draft_title=article_draft_title,
+        article_draft_content=article_draft_content,
+        article_draft_order=article_draft_order,
     )
-
-
-@admin_bp.route("/recommendations/<int:rec_id>/legacy-article/migrate", methods=["POST"])
-def recommendation_legacy_article_migrate(rec_id):
-    rec = BuildRecommendation.query.get_or_404(rec_id)
-    article, created = _migrate_recommendation_legacy_article(rec)
-    if article is None:
-        flash("该推荐没有可迁移的旧文章", "error")
-        return redirect(url_for("admin.recommendation_edit", rec_id=rec.id))
-    db.session.commit()
-    if created:
-        flash("旧文章已迁移为独立文章并完成关联", "success")
-    else:
-        flash("旧文章已关联到已有独立文章", "success")
-    return redirect(url_for("admin.recommendation_edit", rec_id=rec.id))
-
-
-@admin_bp.route("/recommendations/<int:rec_id>/legacy-article/delete", methods=["POST"])
-def recommendation_legacy_article_delete(rec_id):
-    rec = BuildRecommendation.query.get_or_404(rec_id)
-    if not (rec.article_content or "").strip():
-        flash("该推荐没有旧文章可删除", "error")
-        return redirect(url_for("admin.recommendation_edit", rec_id=rec.id))
-    rec.article_content = None
-    db.session.commit()
-    flash("旧文章内容已删除", "success")
-    return redirect(url_for("admin.recommendation_edit", rec_id=rec.id))

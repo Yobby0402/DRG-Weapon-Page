@@ -6,7 +6,7 @@
 {% endblock %}
 {% block content %}
 <p>
-    <a href="{{ url_for('mission.mission_index') }}">← 任务/标签</a>
+    <a href="{{ page_url('mission.mission_index') }}">← 任务/标签</a>
     {% if mission_type %} · {{ mission_type.name_cn }}{% endif %}
     {% if tag %} · 标签: {{ tag.name_cn }}{% endif %}
 </p>
@@ -24,7 +24,7 @@
         <ul style="margin: 0.25rem 0 0 1rem;">
             {% for rec in recs %}
             <li>
-                <a href="{{ url_for('weapon.recommendation_article', weapon_id=weapon.id, rec_id=rec.id) }}">{{ rec.title }}</a>
+                <a href="{{ page_url('weapon.recommendation_article', weapon_id=weapon.id, rec_id=rec.id) }}">{{ rec.title }}</a>
                 — {{ rec.short_description or '' }}
                 {% for t in rec.tags %}<span class="tag">{{ t.name_cn }}</span>{% endfor %}
             </li>

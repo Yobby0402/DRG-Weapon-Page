@@ -1,17 +1,16 @@
 {% extends "base.html" %}
-{% block title %}选择兵种 - 深岩银河 武器加点推荐{% endblock %}
+{% block title %}武器加点 - 深岩银河 武器加点推荐{% endblock %}
 {% block content %}
-<h1>选择兵种</h1>
-<p>选择兵种后，可查看该兵种武器及加点推荐。</p>
+<h1>武器加点</h1>
+<p>选择兵种后，可查看该兵种武器与加点推荐。</p>
+{% if STATIC_EXPORT and first_class_url %}
+<p><a href="{{ first_class_url }}">进入默认兵种页面</a></p>
+{% endif %}
 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem;">
     {% for c in classes %}
-    <a href="{{ url_for('weapon.class_weapons', class_slug=c.slug) }}" class="card card-link">
+    <a href="{{ page_url('weapon.class_weapons', class_slug=c.slug) }}" class="card card-link">
         <strong>{{ c.name_cn }}</strong>
     </a>
     {% endfor %}
 </div>
-<hr style="margin: 2rem 0; border-color: var(--bg-card);">
-<h2>按任务或标签查看</h2>
-<p>根据任务类型或玩法标签，查看各职业的多种加点推荐。</p>
-<a href="{{ url_for('mission.mission_index') }}" class="card card-link">前往任务 / 标签选择 →</a>
 {% endblock %}

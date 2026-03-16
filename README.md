@@ -54,12 +54,55 @@ Flask 后端，为《深岩银河》玩家提供武器模组与加点推荐浏�
 4. **数据库**
    - 在服务器上执行 `flask db upgrade`，并用管理脚本或后台管理界面录入武器与推荐数据。
 
+## 静态站导出（GitHub Pages）
+
+如果你想保留当前 Flask 后台做内容管理，同时把前台部署到 GitHub Pages，可以直接使用新的静态导出脚本。
+
+### 设计方式
+
+- `run.py` / `app/` 继续负责本地后台管理、数据录入和内容预览。
+- `build_static_site.py` 会把前台页面、兵种切换 JSON 和素材导出到 `docs/`。
+- `docs/` 可以直接作为 GitHub Pages 的发布目录。
+- 管理后台 `/admin` 不会导出到静态站。
+
+### 导出命令
+
+根路径发布（自定义域名或用户主页）：
+
+```bash
+python build_static_site.py
+```
+
+GitHub Pages 项目站点（通常路径前缀是仓库名）：
+
+```bash
+python build_static_site.py --base-path /DRG
+```
+
+如果你的 GitHub 仓库名不是 `DRG`，把 `/DRG` 改成实际仓库名即可。
+
+### 导出结果
+
+- `docs/index.html`：首页
+- `docs/weapon/...`：武器、推荐详情等静态页面
+- `docs/mission/...`：任务/标签页
+- `docs/data/weapon-class/*.json`：兵种切换所需数据
+- `docs/assets/...`：前台图片素材
+
+### GitHub Pages 设置
+
+1. 把导出的 `docs/` 提交到仓库。
+2. 打开 GitHub 仓库设置中的 Pages。
+3. Source 选择当前分支，再把目录设为 `/docs`。
+4. 如果站点路径不是根目录，重新导出时记得带上 `--base-path /你的仓库名`。
+
 ## 项目结构
 
 - `app/` — Flask 应用：`models.py`（兵种、武器、加点选项、超频、推荐、任务类型、标签）、`routes/`（首页、按武器、按任务/标签）、`templates/`
 - `config.py` — 开发/生产配置
 - `run.py` — 本地/局域网运行入口
 - `scripts/seed_data.py` — 初始化示例数据
+- `build_static_site.py` — 导出 GitHub Pages 静态站到 `docs/`
 
 ## 数据说明
 

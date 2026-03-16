@@ -765,9 +765,9 @@
 {% endblock %}
 {% block content %}
 <div class="rec-nav-bar">
-    <a href="{{ url_for('weapon.weapon_detail', weapon_id=weapon.id) }}">{{ weapon.name_cn }}</a>
+    <a href="{{ page_url('weapon.weapon_detail', weapon_id=weapon.id) }}">{{ weapon.name_cn }}</a>
     <span>&rsaquo;</span>
-    <a href="{{ url_for('weapon.recommendation_list', weapon_id=weapon.id) }}">加点推荐</a>
+    <a href="{{ page_url('weapon.recommendation_list', weapon_id=weapon.id) }}">加点推荐</a>
     <span>&rsaquo;</span>
     <span>{{ recommendation.title or '推荐详情' }}</span>
 </div>
@@ -887,17 +887,14 @@
 
 <div class="wd-tooltip" id="wd-tooltip" style="display:none;"></div>
 
-<script type="application/json" id="rec-page-config">{{ {"urlRoot": request.url_root, "iconsCategory": ICONS_CATEGORY, "overclocksCategory": OVERCLOCKS_CATEGORY, "tiersData": tiers_json, "overclocksData": overclocks_json, "selectedState": selected_state, "overclockId": (overclock.id if overclock else none)} | tojson }}</script>
+<script type="application/json" id="rec-page-config">{{ {"iconsBaseUrl": asset_base_url(ICONS_CATEGORY), "overclocksBaseUrl": asset_base_url(OVERCLOCKS_CATEGORY), "tiersData": tiers_json, "overclocksData": overclocks_json, "selectedState": selected_state, "overclockId": (overclock.id if overclock else none)} | tojson }}</script>
 
 <script>
     (function () {
         var configEl = document.getElementById('rec-page-config');
         var cfg = configEl ? JSON.parse(configEl.textContent || '{}') : {};
-        var URL_ROOT = cfg.urlRoot || '/';
-        var ICONS_CATEGORY_NAME = cfg.iconsCategory || 'icons';
-        var OVERCLOCKS_CATEGORY_NAME = cfg.overclocksCategory || 'overclocks';
-        var ICONS_BASE = URL_ROOT + 'assets/' + ICONS_CATEGORY_NAME + '/';
-        var OVERCLOCKS_BASE = URL_ROOT + 'assets/' + OVERCLOCKS_CATEGORY_NAME + '/';
+        var ICONS_BASE = cfg.iconsBaseUrl || '/assets/icons/';
+        var OVERCLOCKS_BASE = cfg.overclocksBaseUrl || '/assets/overclocks/';
         var tiersData = cfg.tiersData || {};
         var overclocksData = cfg.overclocksData || [];
         var selectedState = cfg.selectedState || {};
